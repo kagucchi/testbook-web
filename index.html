@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学力テスト</title>
+  <link rel="stylesheet" href="book.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell top"><h1>学力テスト</h1><span id="progress"></span></div>
+  </header>
+  <main class="shell">
+    <p id="status" role="status">読み込み中…</p>
+    <section id="book" hidden>
+      <article id="cover" class="intro cover" hidden>
+        <p>小・中学生向け</p>
+        <h2 tabindex="-1">学力テスト</h2>
+        <p>算数・数学 ／ 理科 ／ 国語 ／ 英語 ／ 社会</p>
+        <p>全30問</p>
+      </article>
+      <article id="guide" class="intro" hidden>
+        <h2 tabindex="-1">回答方法</h2>
+        <ol>
+          <li>表示された問題を読んで、紙に解答を書きます。</li>
+          <li>「カメラで撮影」または「解答写真を添付」を押して、その問題に解答写真を添付します。</li>
+          <li>写真が読めることを確認し、「次の問題」へ進みます。前の問題にも戻れます。</li>
+          <li>最後のページで「回答終了」を押します。結果を確認し、「PDFとして保存」を押して保存先を選びます。</li>
+        </ol>
+      </article>
+      <div id="overview" class="overview">
+        <div><strong id="subject"></strong><span id="page-number"></span></div>
+        <label class="jump">問題へ移動 <select id="jump"></select></label>
+      </div>
+      <progress id="meter" value="1" max="30" aria-label="現在の問題番号"></progress>
+      <article id="sheet" class="sheet">
+        <label class="heading" for="question">問題文</label>
+        <textarea id="question" rows="4" placeholder="ここに問題文を入力してください"></textarea>
+        <template id="material-template">
+          <section id="material-section" aria-label="問題の図・資料">
+            <div class="section-line">
+              <h2>問題の図・資料</h2>
+              <button type="button" id="remove-material" hidden>元の図に戻す</button>
+            </div>
+            <label class="upload material">
+              <input type="file" id="pick-material" accept="image/*" aria-label="問題の図を差し替える">
+              <span id="hint-material" hidden>＋ 図や資料の画像を追加</span>
+              <img id="image-material" alt="">
+            </label>
+          </section>
+        </template>
+        <div class="section-line">
+          <h2>解答写真</h2>
+          <button type="button" id="remove-answer" hidden>削除</button>
+        </div>
+        <p class="hint">紙に解答を書き、撮影した写真を添付してください。</p>
+        <label class="upload answer">
+          <input type="file" id="pick-answer" accept="image/*" aria-label="解答写真を選ぶ">
+          <span id="hint-answer">＋ 解答写真を添付</span>
+          <img id="image-answer" alt="添付した解答写真" hidden>
+        </label>
+        <button type="button" class="camera" id="camera-button">カメラで撮影</button>
+        <input type="file" id="camera" accept="image/*" capture="environment" hidden>
+      </article>
+      <article id="finish" class="intro" hidden>
+        <h2 tabindex="-1">回答の確認</h2>
+        <p id="answer-count"></p>
+        <p>「回答終了」を押すと、全問の問題文と添付した写真をまとめて確認できます。</p>
+        <button type="button" class="primary" id="finish-button">回答終了</button>
+      </article>
+      <nav aria-label="ページ送り">
+        <button id="previous" type="button">← 前の問題</button>
+        <button id="next" type="button">次の問題 →</button>
+      </nav>
+      <p class="footer">入力した問題文と画像は、このブラウザーに保存されます。</p>
+    </section>
+  </main>
+  <section id="report" class="shell" hidden>
+    <header class="report-heading">
+      <h2 id="report-title" tabindex="-1">学力テスト 回答結果</h2>
+      <p id="report-summary"></p>
+      <div class="report-controls">
+        <p>印刷画面で「PDFとして保存」を選びます。iPhoneのSafariでは、印刷プレビューの共有メニューから「ファイルに保存」を選べます。</p>
+        <button type="button" id="report-back">← テストへ戻る</button>
+        <button type="button" class="primary" id="print-report" disabled>PDFとして保存</button>
+        <p id="report-status" role="status"></p>
+      </div>
+    </header>
+    <div id="report-items"></div>
+  </section>
+  <canvas id="unity-canvas" width="16" height="16" aria-hidden="true" tabindex="-1"></canvas>
+  <script>
+    window.testBookBuild = {
+      loaderUrl: "Build/TestBook.loader.js",
+      config: {
+        dataUrl: "Build/TestBook.data",
+        frameworkUrl: "Build/TestBook.framework.js",
+        codeUrl: "Build/TestBook.wasm",
+        companyName: "TestBook", productName: "TestBook", productVersion: "1.0",
+        matchWebGLToCanvasSize: false
+      }
+    };
+  </script>
+  <script src="book.js"></script>
+</body>
+</html>
+
+
+
+

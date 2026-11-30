@@ -1,0 +1,381 @@
+"use strict";
+
+const materialTemplate = document.getElementById("material-template");
+const materialSection = materialTemplate.content.firstElementChild.cloneNode(true);
+const byId = (id) => document.getElementById(id) || materialSection.querySelector("#" + id);
+const question = byId("question");
+const jump = byId("jump");
+const next = byId("next");
+const previous = byId("previous");
+const status = byId("status");
+const attachmentTypes = ["material", "answer"];
+const imageUrls = {};
+let unity;
+let database;
+let activePage = -2;
+let pageCount;
+let activeFigure = null;
+let reportQuestions;
+let records = [];
+let pendingWrites = 0;
+let pendingImages = 0;
+let loadMessage = "";
+let saveError = "";
+let imageError = "";
+
+function updateStatus() {
+  status.textContent = loadMessage || imageError || saveError ||
+    (pendingImages ? "画像を処理中…" : pendingWrites ? "保存中…" : "");
+  status.classList.toggle("error", Boolean(imageError || saveError));
+  byId("finish-button").disabled = pendingImages > 0;
+  if (activePage === pageCount) byId("answer-count").textContent = answerSummary();
+}
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("test-book", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("questions");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function loadRecords() {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction("questions").objectStore("questions").getAll();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+const unsaved = new Map();
+
+function save(page, changes) {
+  const record = { ...records[page], ...changes, page };
+  records[page] = record;
+  unsaved.set(page, record);
+  writeRecord(record);
+}
+
+function writeRecord(record) {
+  if (!database) return;
+  pendingWrites++;
+  updateStatus();
+  const transaction = database.transaction("questions", "readwrite");
+  transaction.oncomplete = () => {
+    if (unsaved.get(record.page) === record) unsaved.delete(record.page);
+    if (!unsaved.size) saveError = "";
+    pendingWrites--;
+    updateStatus();
+  };
+  transaction.onabort = () => {
+    pendingWrites--;
+    saveError = "保存に失敗しました。端末の空き容量やブラウザーの設定を確認してください。";
+    updateStatus();
+  };
+  transaction.objectStore("questions").put(record, record.page);
+}
+
+function displayImage(type, blob) {
+  const image = byId("image-" + type);
+  if (imageUrls[type]) URL.revokeObjectURL(imageUrls[type]);
+  delete imageUrls[type];
+  if (blob) {
+    imageUrls[type] = URL.createObjectURL(blob);
+    image.src = imageUrls[type];
+  } else if (type === "material" && activeFigure) {
+    image.src = "figures/" + encodeURIComponent(activeFigure.file) + ".png";
+  } else {
+    image.removeAttribute("src");
+  }
+  const visible = Boolean(blob || (type === "material" && activeFigure));
+  if (type === "material") {
+    image.alt = blob ? "差し替えた図や資料" : activeFigure?.description ?? "";
+  }
+  image.hidden = !visible;
+  byId("hint-" + type).hidden = visible;
+  byId("remove-" + type).hidden = !blob;
+}
+
+function renderQuestion(prompt) {
+  const record = records[activePage] || {};
+  question.value = record.text ?? prompt;
+  if (activeFigure) {
+    materialTemplate.after(materialSection);
+    displayImage("material", record.material);
+  } else {
+    materialSection.remove();
+    displayImage("material", null);
+  }
+  displayImage("answer", record.answer);
+}
+
+function goTo(page) {
+  unity.SendMessage("TestBook", "OpenPage", String(page));
+}
+
+window.testBookSetReportQuestions = (json) => { reportQuestions = JSON.parse(json); };
+
+window.testBookShowPage = (page, total, subject, prompt, figureFile, figureDescription) => {
+  const previousPage = activePage;
+  const initial = pageCount === undefined;
+  activePage = page;
+  activeFigure = figureFile ? { file: figureFile, description: figureDescription } : null;
+
+  if (initial) {
+    pageCount = total;
+    for (let index = 0; index < total; index++) {
+      jump.add(new Option("第" + (index + 1) + "問", index));
+    }
+  }
+
+  const isFinish = page === total;
+  const isQuestion = page >= 0 && page < total;
+  byId("finish").hidden = !isFinish;
+  if (isFinish) byId("answer-count").textContent = answerSummary();
+  byId("overview").hidden = !isQuestion;
+  byId("meter").hidden = !isQuestion;
+  byId("sheet").hidden = !isQuestion;
+  byId("cover").hidden = page !== -2;
+  byId("guide").hidden = page !== -1;
+  previous.hidden = page === -2;
+  previous.textContent = page === -1 ? "← 表紙" : page === 0 ? "← 回答方法" : "← 前の問題";
+  next.hidden = isFinish;
+  next.textContent = page === -2 ? "回答方法へ →" : page === -1 ? "第1問へ →" : page === total - 1 ? "最後のページへ →" : "次の問題 →";
+  byId("progress").textContent = isQuestion ? "第 " + (page + 1) + " 問 ／ " + total + " 問" : "";
+  if (isQuestion) {
+    byId("subject").textContent = subject;
+    byId("page-number").textContent = "第 " + (page + 1) + " 問";
+    byId("meter").max = total;
+    byId("meter").value = page + 1;
+    jump.value = String(page);
+    if (previousPage !== page || initial) renderQuestion(prompt);
+  }
+
+  materialSection.toggleAttribute("inert", !isQuestion);
+  byId("book").hidden = false;
+  if (previousPage !== page) {
+    const panel = byId(isQuestion ? "sheet" : isFinish ? "finish" : page === -2 ? "cover" : "guide");
+    panel.classList.remove("turn-forward", "turn-back");
+    void panel.offsetWidth;
+    panel.classList.add(page > previousPage ? "turn-forward" : "turn-back");
+    const heading = isQuestion ? byId("page-number") : panel.querySelector("h2");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+};
+
+function fitImage(file) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      try {
+        const scale = Math.min(1, 2000 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Image encoding failed")), "image/jpeg", 0.88);
+      } catch (error) {
+        reject(error);
+      }
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Image decoding failed"));
+    };
+    image.src = url;
+  });
+}
+
+const latestImages = new Map();
+
+async function attachImage(event, type) {
+  const page = activePage;
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file || page < 0 || page >= pageCount) return;
+  const key = page + ":" + type;
+  const token = {};
+  latestImages.set(key, token);
+  imageError = "";
+  pendingImages++;
+  updateStatus();
+  try {
+    const blob = await fitImage(file);
+    if (latestImages.get(key) !== token) return;
+    save(page, { [type]: blob });
+    if (page === activePage) displayImage(type, blob);
+  } catch (error) {
+    if (latestImages.get(key) === token) {
+      imageError = "画像を読み込めませんでした。JPEGやPNGの画像を選んでください。";
+    }
+  } finally {
+    if (latestImages.get(key) === token) latestImages.delete(key);
+    pendingImages--;
+    updateStatus();
+  }
+}
+
+question.addEventListener("input", () => save(activePage, { text: question.value }));
+jump.addEventListener("change", () => goTo(Number(jump.value)));
+previous.addEventListener("click", () => goTo(activePage - 1));
+next.addEventListener("click", () => goTo(activePage + 1));
+byId("camera-button").addEventListener("click", () => byId("camera").click());
+byId("camera").addEventListener("change", (event) => attachImage(event, "answer"));
+
+for (const type of attachmentTypes) {
+  byId("pick-" + type).addEventListener("change", (event) => attachImage(event, type));
+  byId("remove-" + type).addEventListener("click", () => {
+    latestImages.delete(activePage + ":" + type);
+    save(activePage, { [type]: null });
+    displayImage(type, null);
+    byId("pick-" + type).focus();
+  });
+}
+
+function answerSummary() {
+  const answered = records.filter(record => record?.answer).length;
+  return `解答写真の添付 ${answered}／${pageCount} 問`;
+}
+
+const reportUrls = [];
+const reportItems = byId("report-items");
+const reportStatus = byId("report-status");
+const printButton = byId("print-report");
+let reportSession = 0;
+
+function clearReport() {
+  document.body.classList.remove("report-ready");
+  reportItems.replaceChildren();
+  for (const url of reportUrls.splice(0)) URL.revokeObjectURL(url);
+}
+
+function reportElement(tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  return element;
+}
+
+function reportImage(entry, imageSource, alt, imageClass) {
+  const image = document.createElement("img");
+  image.className = imageClass;
+  image.alt = alt;
+  if (typeof imageSource === "string") {
+    image.src = imageSource;
+  } else {
+    image.src = URL.createObjectURL(imageSource);
+    reportUrls.push(image.src);
+  }
+  entry.append(image);
+  return image.decode().catch(() => {
+    image.replaceWith(reportElement("p", alt + "を読み込めませんでした。"));
+  });
+}
+
+async function showReport() {
+  if (pendingImages || !reportQuestions) return;
+  const session = ++reportSession;
+  clearReport();
+  printButton.disabled = true;
+  reportStatus.textContent = "画像を準備しています…";
+  byId("report-summary").textContent = answerSummary();
+
+  const { subjects, pagesPerSubject, questions } = reportQuestions;
+  const figures = new Map(questions.figures.map(figure => [figure.number, figure]));
+  const pending = [];
+  for (let index = 0; index < questions.prompts.length; index++) {
+    const number = index + 1;
+    const record = records[index] || {};
+    const figure = figures.get(number);
+    const entry = document.createElement("article");
+    entry.className = "report-item";
+    const heading = reportElement("h3", `第${number}問　${subjects[Math.floor(index / pagesPerSubject)]}`);
+    const prompt = reportElement("p", record.text ?? questions.prompts[index]);
+    prompt.className = "report-prompt";
+    entry.append(heading, prompt);
+    if (figure) {
+      pending.push(reportImage(entry, record.material || "figures/" + encodeURIComponent(figure.file) + ".png",
+        record.material ? "差し替えた図や資料" : figure.description, "report-figure"));
+    }
+    entry.append(reportElement("h4", "解答写真"));
+    if (record.answer) {
+      pending.push(reportImage(entry, record.answer, "第" + number + "問の解答写真", "report-answer"));
+    } else {
+      entry.append(reportElement("p", "未添付"));
+    }
+    reportItems.append(entry);
+  }
+
+  document.title = "学力テスト 回答結果";
+  document.querySelector("main").hidden = true;
+  byId("report").hidden = false;
+  window.scrollTo(0, 0);
+  byId("report-title").focus({ preventScroll: true });
+  await Promise.all(pending);
+  if (session !== reportSession) return;
+  reportStatus.textContent = "";
+  printButton.disabled = false;
+  document.body.classList.add("report-ready");
+}
+
+byId("finish-button").addEventListener("click", showReport);
+byId("report-back").addEventListener("click", () => {
+  reportSession++;
+  byId("report").hidden = true;
+  document.title = "学力テスト";
+  document.querySelector("main").hidden = false;
+  clearReport();
+  window.scrollTo(0, 0);
+  byId("finish-button").focus({ preventScroll: true });
+});
+printButton.addEventListener("click", () => window.print());
+
+window.addEventListener("beforeunload", (event) => {
+  if (!pendingImages && !unsaved.size) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
+
+async function start() {
+  try {
+    database = await openDatabase();
+    for (const record of await loadRecords()) records[record.page] = record;
+  } catch (error) {
+    saveError = "このブラウザーでは保存領域を利用できません。ページを閉じると入力が消えます。";
+  }
+
+  const { loaderUrl, config } = window.testBookBuild;
+  const loader = document.createElement("script");
+  loader.src = loaderUrl;
+  loader.onerror = () => {
+    loadMessage = "Unity の読み込みに失敗しました。ページを再読み込みしてください。";
+    updateStatus();
+  };
+  loader.onload = async () => {
+    try {
+      unity = await createUnityInstance(byId("unity-canvas"), config);
+      goTo(-2);
+      updateStatus();
+    } catch (error) {
+      loadMessage = "学力テストを起動できませんでした。WebGL 2 対応のブラウザーで開いてください。";
+      updateStatus();
+      console.error(error);
+    }
+  };
+  document.head.append(loader);
+}
+
+start();
+
+
+
+
+
+
