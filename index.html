@@ -7,66 +7,58 @@
   <link rel="stylesheet" href="book.css">
 </head>
 <body>
-  <header class="masthead">
-    <div class="shell top"><h1>学力テスト</h1><span id="progress"></span></div>
-  </header>
   <main class="shell">
     <p id="status" role="status">読み込み中…</p>
     <section id="book" hidden>
       <article id="cover" class="intro cover" hidden>
-        <p>小・中学生向け</p>
-        <h2 tabindex="-1">学力テスト</h2>
-        <p>算数・数学 ／ 理科 ／ 国語 ／ 英語 ／ 社会</p>
-        <p>全30問</p>
+        <p data-scene-text="audience"></p>
+        <h2 tabindex="-1" data-scene-text="title"></h2>
+        <p data-scene-text="subjects"></p>
+        <p data-scene-text="total"></p>
       </article>
       <article id="guide" class="intro" hidden>
-        <h2 tabindex="-1">回答方法</h2>
-        <ol>
-          <li>表示された問題を読んで、紙に解答を書きます。</li>
-          <li>「カメラで撮影」または「解答写真を添付」を押して、その問題に解答写真を添付します。</li>
-          <li>写真が読めることを確認し、「次の問題」へ進みます。前の問題にも戻れます。</li>
-          <li>最後のページで「回答終了」を押します。結果を確認し、「PDFとして保存」を押して保存先を選びます。</li>
-        </ol>
+        <h2 tabindex="-1" data-scene-text="guideTitle"></h2>
+        <p data-scene-text="guide"></p>
       </article>
       <div id="overview" class="overview">
-        <div><strong id="subject"></strong><span id="page-number"></span></div>
+        <h2 id="page-number"></h2>
         <label class="jump">問題へ移動 <select id="jump"></select></label>
       </div>
       <progress id="meter" value="1" max="30" aria-label="現在の問題番号"></progress>
       <article id="sheet" class="sheet">
-        <label class="heading" for="question">問題文</label>
-        <textarea id="question" rows="4" placeholder="ここに問題文を入力してください"></textarea>
+        <label class="heading" for="question" data-scene-text="questionLabel"></label>
+        <textarea id="question" rows="4"></textarea>
         <template id="material-template">
           <section id="material-section" aria-label="問題の図・資料">
             <div class="section-line">
-              <h2>問題の図・資料</h2>
+              <h2 data-scene-text="materialLabel"></h2>
               <button type="button" id="remove-material" hidden>元の図に戻す</button>
             </div>
             <label class="upload material">
               <input type="file" id="pick-material" accept="image/*" aria-label="問題の図を差し替える">
-              <span id="hint-material" hidden>＋ 図や資料の画像を追加</span>
+              <span id="hint-material" data-scene-text="materialButton" hidden></span>
               <img id="image-material" alt="">
             </label>
           </section>
         </template>
         <div class="section-line">
-          <h2>解答写真</h2>
+          <h2 data-scene-text="answerLabel"></h2>
           <button type="button" id="remove-answer" hidden>削除</button>
         </div>
-        <p class="hint">紙に解答を書き、撮影した写真を添付してください。</p>
         <label class="upload answer">
           <input type="file" id="pick-answer" accept="image/*" aria-label="解答写真を選ぶ">
-          <span id="hint-answer">＋ 解答写真を添付</span>
+          <span id="hint-answer" data-scene-text="answerButton"></span>
           <img id="image-answer" alt="添付した解答写真" hidden>
         </label>
         <button type="button" class="camera" id="camera-button">カメラで撮影</button>
         <input type="file" id="camera" accept="image/*" capture="environment" hidden>
+        <p class="hint" data-scene-text="photoHint"></p>
       </article>
       <article id="finish" class="intro" hidden>
-        <h2 tabindex="-1">回答の確認</h2>
+        <h2 tabindex="-1" data-scene-text="finishTitle"></h2>
         <p id="answer-count"></p>
-        <p>「回答終了」を押すと、全問の問題文と添付した写真をまとめて確認できます。</p>
-        <button type="button" class="primary" id="finish-button">回答終了</button>
+        <p data-scene-text="finishInstructions"></p>
+        <button type="button" class="primary" id="finish-button" data-scene-text="finishButton"></button>
       </article>
       <nav aria-label="ページ送り">
         <button id="previous" type="button">← 前の問題</button>
@@ -101,9 +93,72 @@
       }
     };
   </script>
+  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会","total":"全30問","guideTitle":"回答方法","guide":"1. 問題を読み、紙に解答を書きます。\n\n2. 解答を撮影し、解答欄に添付します。\n\n3. 写真を確認し、次の問題へ進みます。\n\n4. 最後に「回答終了」を押します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"回答の確認","finishInstructions":"「回答終了」を押してPDFを保存し、先生に提出しましょう。","finishButton":"回答終了","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
+  "prompts": [
+    "7 ＋ 5 はいくつですか。",
+    "16 − 9 はいくつですか。",
+    "4 × 3 はいくつですか。",
+    "12 ÷ 3 はいくつですか。",
+    "絵のりんごは、全部で何個ありますか。",
+    "100円を持っています。30円の消しゴムを買うと、何円残りますか。",
+    "水を冷凍庫に入れて凍らせると、何になりますか。",
+    "絵に描かれている、地面を明るく照らすものは何ですか。",
+    "植物が土の中から水を吸う部分は何ですか。",
+    "春・夏・秋・冬のうち、日本でふつう一番暑い季節はどれですか。",
+    "チョウには足が何本ありますか。",
+    "雨が降ったあと、空に見えることがある、弓の形をした色の帯を何といいますか。",
+    "「やま」を漢字一字で書きましょう。",
+    "漢字の「川」の読みを、ひらがなで書きましょう。",
+    "「さくら」をカタカナで書きましょう。",
+    "「大きい」の反対の意味の言葉を書きましょう。",
+    "「わたしは公園で遊びました。」の最後にある「。」を何といいますか。",
+    "絵のかさは何色ですか。色の名前をひらがなで書きましょう。",
+    "英語の「cat」は、日本語で何という動物ですか。",
+    "図の色を英語で書きましょう。",
+    "英語の「one」は、数字でいくつですか。",
+    "朝のあいさつ「おはようございます」を英語で書きましょう。",
+    "「ありがとう」を英語で書きましょう。",
+    "動物の「犬」を英語で書きましょう。",
+    "日本の首都はどこですか。",
+    "日本で一番高い山の名前を書きましょう。",
+    "火事のときに電話をかける番号は何番ですか。",
+    "まちの図書館では、何を借りることができますか。一つ書きましょう。",
+    "図のように信号が赤のとき、歩いている人はどうしますか。",
+    "郵便ポストは、どんなときに使いますか。"
+  ],
+  "figures": [
+    {
+      "description": "りんごが横一列に五つ並んでいる図",
+      "file": "apples",
+      "number": 5
+    },
+    {
+      "description": "オレンジ色の光が丸い黄色の中心から放射状に伸びている図",
+      "file": "sun",
+      "number": 8
+    },
+    {
+      "description": "青いかさの絵",
+      "file": "umbrella",
+      "number": 18
+    },
+    {
+      "description": "赤い四角",
+      "file": "red",
+      "number": 20
+    },
+    {
+      "description": "横型の信号機の右端が赤く点灯している図",
+      "file": "signal",
+      "number": 29
+    }
+  ]
+}}</script>
   <script src="book.js"></script>
 </body>
 </html>
+
+
 
 
 

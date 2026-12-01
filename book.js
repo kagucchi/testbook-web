@@ -3,7 +3,25 @@
 const materialTemplate = document.getElementById("material-template");
 const materialSection = materialTemplate.content.firstElementChild.cloneNode(true);
 const byId = (id) => document.getElementById(id) || materialSection.querySelector("#" + id);
+const { labels, questions } = JSON.parse(byId("scene-content").textContent);
+const sceneFigures = new Map(questions.figures.map(figure => [figure.number, figure]));
 const question = byId("question");
+for (const [variable, value] of Object.entries({
+  "--scene-background": labels.background,
+  "--ink": labels.ink,
+  "--scene-paper": labels.paper,
+  "--scene-cover-text": labels.coverText,
+  "--scene-image-well": labels.imageWell
+})) {
+  document.documentElement.style.setProperty(variable, value);
+}
+question.placeholder = labels.placeholder;
+document.title = labels.title;
+for (const root of [document, materialSection]) {
+  for (const element of root.querySelectorAll("[data-scene-text]")) {
+    element.textContent = labels[element.dataset.sceneText];
+  }
+}
 const jump = byId("jump");
 const next = byId("next");
 const previous = byId("previous");
@@ -114,13 +132,13 @@ function goTo(page) {
   unity.SendMessage("TestBook", "OpenPage", String(page));
 }
 
-window.testBookSetReportQuestions = (json) => { reportQuestions = JSON.parse(json); };
+window.testBookSetReportQuestions = (json) => { reportQuestions = { ...JSON.parse(json), questions }; };
 
-window.testBookShowPage = (page, total, subject, prompt, figureFile, figureDescription) => {
+window.testBookShowPage = (page, total, subject) => {
   const previousPage = activePage;
   const initial = pageCount === undefined;
   activePage = page;
-  activeFigure = figureFile ? { file: figureFile, description: figureDescription } : null;
+  activeFigure = sceneFigures.get(page + 1) || null;
 
   if (initial) {
     pageCount = total;
@@ -142,14 +160,12 @@ window.testBookShowPage = (page, total, subject, prompt, figureFile, figureDescr
   previous.textContent = page === -1 ? "← 表紙" : page === 0 ? "← 回答方法" : "← 前の問題";
   next.hidden = isFinish;
   next.textContent = page === -2 ? "回答方法へ →" : page === -1 ? "第1問へ →" : page === total - 1 ? "最後のページへ →" : "次の問題 →";
-  byId("progress").textContent = isQuestion ? "第 " + (page + 1) + " 問 ／ " + total + " 問" : "";
   if (isQuestion) {
-    byId("subject").textContent = subject;
-    byId("page-number").textContent = "第 " + (page + 1) + " 問";
+    byId("page-number").textContent = `${subject}　 第 ${page + 1} 問 ／ ${total} 問`;
     byId("meter").max = total;
     byId("meter").value = page + 1;
     jump.value = String(page);
-    if (previousPage !== page || initial) renderQuestion(prompt);
+    if (previousPage !== page || initial) renderQuestion(questions.prompts[page]);
   }
 
   materialSection.toggleAttribute("inert", !isQuestion);
@@ -313,7 +329,7 @@ async function showReport() {
     reportItems.append(entry);
   }
 
-  document.title = "学力テスト 回答結果";
+  document.title = labels.title + " 回答結果";
   document.querySelector("main").hidden = true;
   byId("report").hidden = false;
   window.scrollTo(0, 0);
@@ -329,7 +345,7 @@ byId("finish-button").addEventListener("click", showReport);
 byId("report-back").addEventListener("click", () => {
   reportSession++;
   byId("report").hidden = true;
-  document.title = "学力テスト";
+  document.title = labels.title;
   document.querySelector("main").hidden = false;
   clearReport();
   window.scrollTo(0, 0);
@@ -373,6 +389,8 @@ async function start() {
 }
 
 start();
+
+
 
 
 
