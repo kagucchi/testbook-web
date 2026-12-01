@@ -24,7 +24,7 @@
         <h2 id="page-number"></h2>
         <label class="jump">問題へ移動 <select id="jump"></select></label>
       </div>
-      <progress id="meter" value="1" max="30" aria-label="現在の問題番号"></progress>
+      <progress id="meter" value="1" max="25" aria-label="現在の問題番号"></progress>
       <article id="sheet" class="sheet">
         <label class="heading" for="question" data-scene-text="questionLabel"></label>
         <textarea id="question" rows="4"></textarea>
@@ -83,80 +83,98 @@
   <canvas id="unity-canvas" width="16" height="16" aria-hidden="true" tabindex="-1"></canvas>
   <script>
     window.testBookBuild = {
-      loaderUrl: "Build/TestBook.loader.js",
+      loaderUrl: "Build/Webビルド.loader.js",
       config: {
-        dataUrl: "Build/TestBook.data",
-        frameworkUrl: "Build/TestBook.framework.js",
-        codeUrl: "Build/TestBook.wasm",
+        dataUrl: "Build/Webビルド.data",
+        frameworkUrl: "Build/Webビルド.framework.js",
+        codeUrl: "Build/Webビルド.wasm",
         companyName: "TestBook", productName: "TestBook", productVersion: "1.0",
         matchWebGLToCanvasSize: false
       }
     };
   </script>
-  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会","total":"全30問","guideTitle":"回答方法","guide":"1. 問題を読み、紙に解答を書きます。\n\n2. 解答を撮影し、解答欄に添付します。\n\n3. 写真を確認し、次の問題へ進みます。\n\n4. 最後に「回答終了」を押します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"回答の確認","finishInstructions":"「回答終了」を押してPDFを保存し、先生に提出しましょう。","finishButton":"回答終了","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
+  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会 ／ その他","total":"全25問","guideTitle":"回答方法","guide":"1. 問題を読み、紙に解答を書きます。\n\n2. 解答を撮影し、解答欄に添付します。\n\n3. 写真を確認し、次の問題へ進みます。\n\n4. 最後に「回答終了」を押します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"回答の確認","finishInstructions":"「回答終了」を押してPDFを保存し、先生に提出しましょう。","finishButton":"回答終了","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
   "prompts": [
     "7 ＋ 5 はいくつですか。",
     "16 − 9 はいくつですか。",
     "4 × 3 はいくつですか。",
-    "12 ÷ 3 はいくつですか。",
     "絵のりんごは、全部で何個ありますか。",
-    "100円を持っています。30円の消しゴムを買うと、何円残りますか。",
     "水を冷凍庫に入れて凍らせると、何になりますか。",
     "絵に描かれている、地面を明るく照らすものは何ですか。",
     "植物が土の中から水を吸う部分は何ですか。",
     "春・夏・秋・冬のうち、日本でふつう一番暑い季節はどれですか。",
-    "チョウには足が何本ありますか。",
-    "雨が降ったあと、空に見えることがある、弓の形をした色の帯を何といいますか。",
     "「やま」を漢字一字で書きましょう。",
     "漢字の「川」の読みを、ひらがなで書きましょう。",
     "「さくら」をカタカナで書きましょう。",
-    "「大きい」の反対の意味の言葉を書きましょう。",
-    "「わたしは公園で遊びました。」の最後にある「。」を何といいますか。",
     "絵のかさは何色ですか。色の名前をひらがなで書きましょう。",
     "英語の「cat」は、日本語で何という動物ですか。",
     "図の色を英語で書きましょう。",
     "英語の「one」は、数字でいくつですか。",
-    "朝のあいさつ「おはようございます」を英語で書きましょう。",
     "「ありがとう」を英語で書きましょう。",
-    "動物の「犬」を英語で書きましょう。",
     "日本の首都はどこですか。",
     "日本で一番高い山の名前を書きましょう。",
     "火事のときに電話をかける番号は何番ですか。",
-    "まちの図書館では、何を借りることができますか。一つ書きましょう。",
     "図のように信号が赤のとき、歩いている人はどうしますか。",
-    "郵便ポストは、どんなときに使いますか。"
+    "【SNS】SNSで友だちの写真を投稿する前に、友だちに何を確認したらよいですか。",
+    "【大喜利】しゃべるランドセルが、朝いちばんに言ったひとことは？ おもしろいせりふを一つ書きましょう。",
+    "【たまごっち】たまごっちがおなかをすかせています。何をしてあげますか。",
+    "【アプリ】スマートフォンで写真を撮るときに使うアプリの名前を書きましょう。",
+    "【学校】授業が始まる時間を知らせる音を、何と呼びますか。"
   ],
   "figures": [
     {
       "description": "りんごが横一列に五つ並んでいる図",
       "file": "apples",
-      "number": 5
+      "number": 4
     },
     {
       "description": "オレンジ色の光が丸い黄色の中心から放射状に伸びている図",
       "file": "sun",
-      "number": 8
+      "number": 6
     },
     {
       "description": "青いかさの絵",
       "file": "umbrella",
-      "number": 18
+      "number": 12
     },
     {
       "description": "赤い四角",
       "file": "red",
-      "number": 20
+      "number": 14
     },
     {
       "description": "横型の信号機の右端が赤く点灯している図",
       "file": "signal",
-      "number": 29
+      "number": 20
     }
+  ],
+  "legacyQuestionNumbers": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    8,
+    9,
+    10,
+    13,
+    14,
+    15,
+    18,
+    19,
+    20,
+    21,
+    23,
+    25,
+    26,
+    27,
+    29
   ]
 }}</script>
   <script src="book.js"></script>
 </body>
 </html>
+
 
 
 

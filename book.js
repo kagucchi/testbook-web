@@ -27,6 +27,7 @@ const next = byId("next");
 const previous = byId("previous");
 const status = byId("status");
 const attachmentTypes = ["material", "answer"];
+const questionStore = "questions-v2";
 const imageUrls = {};
 let unity;
 let database;
@@ -51,16 +52,38 @@ function updateStatus() {
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("test-book", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("questions");
-    request.onsuccess = () => resolve(request.result);
+    const request = indexedDB.open("test-book", 2);
+    request.onupgradeneeded = (event) => {
+      const current = request.result.createObjectStore(questionStore);
+      if (event.oldVersion !== 1) return;
+
+      // The first edition used the question position as the storage key.
+      const previousPages = new Map(questions.legacyQuestionNumbers.map((number, page) => [number - 1, page]));
+      const previous = request.transaction.objectStore("questions").openCursor();
+      previous.onsuccess = () => {
+        const cursor = previous.result;
+        if (!cursor) return;
+        const page = previousPages.get(cursor.key);
+        if (page !== undefined) current.put({ ...cursor.value, page }, page);
+        cursor.continue();
+      };
+    };
+    request.onblocked = () => {
+      loadMessage = "更新するには、学力テストを開いている他のタブを閉じてください。";
+      updateStatus();
+    };
+    request.onsuccess = () => {
+      loadMessage = "";
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
     request.onerror = () => reject(request.error);
   });
 }
 
 function loadRecords() {
   return new Promise((resolve, reject) => {
-    const request = database.transaction("questions").objectStore("questions").getAll();
+    const request = database.transaction(questionStore).objectStore(questionStore).getAll();
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
@@ -79,7 +102,7 @@ function writeRecord(record) {
   if (!database) return;
   pendingWrites++;
   updateStatus();
-  const transaction = database.transaction("questions", "readwrite");
+  const transaction = database.transaction(questionStore, "readwrite");
   transaction.oncomplete = () => {
     if (unsaved.get(record.page) === record) unsaved.delete(record.page);
     if (!unsaved.size) saveError = "";
@@ -91,7 +114,7 @@ function writeRecord(record) {
     saveError = "保存に失敗しました。端末の空き容量やブラウザーの設定を確認してください。";
     updateStatus();
   };
-  transaction.objectStore("questions").put(record, record.page);
+  transaction.objectStore(questionStore).put(record, record.page);
 }
 
 function displayImage(type, blob) {
@@ -312,7 +335,7 @@ async function showReport() {
     const figure = figures.get(number);
     const entry = document.createElement("article");
     entry.className = "report-item";
-    const heading = reportElement("h3", `第${number}問　${subjects[Math.floor(index / pagesPerSubject)]}`);
+    const heading = reportElement("h3", `第${number}問　${subjects[Math.floor(index / pagesPerSubject)] ?? "その他"}`);
     const prompt = reportElement("p", record.text ?? questions.prompts[index]);
     prompt.className = "report-prompt";
     entry.append(heading, prompt);
@@ -389,6 +412,8 @@ async function start() {
 }
 
 start();
+
+
 
 
 
