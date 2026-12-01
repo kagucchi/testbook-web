@@ -105,3 +105,9 @@ nav { display: flex; align-items: center; justify-content: space-between; gap: 1
 [data-scene-text="guide"] { line-height: 1.7; }
 [data-scene-text="photoHint"] { margin-top: 10px; }
 
+#profile-name { margin-top: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: inherit; font: inherit; font-size: 16px; }
+#profile .section-line h3 { margin: 0; font-size: 1.05rem; }
+.profile-icon img { width: 112px; height: 112px; object-fit: contain; }
+#report-profile { display: flex; align-items: center; gap: 12px; }
+#report-profile:empty { display: none; }
+.report-icon { width: 54px; height: 54px; object-fit: contain; }

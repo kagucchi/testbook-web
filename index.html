@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>学力テスト</title>
-  <link rel="stylesheet" href="book.css">
+  <link rel="stylesheet" href="book.css?v=profile">
 </head>
 <body>
   <main class="shell">
@@ -19,6 +19,20 @@
       <article id="guide" class="intro" hidden>
         <h2 tabindex="-1" data-scene-text="guideTitle"></h2>
         <p data-scene-text="guide"></p>
+      </article>
+      <article id="profile" class="intro" hidden>
+        <h2 tabindex="-1" data-scene-text="profileTitle"></h2>
+        <label class="heading" for="profile-name" data-scene-text="nameLabel"></label>
+        <input id="profile-name" type="text" maxlength="40" autocomplete="nickname">
+        <div class="section-line">
+          <h3 data-scene-text="iconLabel"></h3>
+          <button type="button" id="remove-icon" hidden>削除</button>
+        </div>
+        <label class="upload profile-icon">
+          <input type="file" id="pick-icon" accept="image/*" aria-label="アイコン画像を選ぶ">
+          <span id="hint-icon" data-scene-text="iconButton"></span>
+          <img id="image-icon" alt="設定したアイコン" hidden>
+        </label>
       </article>
       <div id="overview" class="overview">
         <h2 id="page-number"></h2>
@@ -70,6 +84,7 @@
   <section id="report" class="shell" hidden>
     <header class="report-heading">
       <h2 id="report-title" tabindex="-1">学力テスト 回答結果</h2>
+      <div id="report-profile"></div>
       <p id="report-summary"></p>
       <div class="report-controls">
         <p>印刷画面で「PDFとして保存」を選びます。iPhoneのSafariでは、印刷プレビューの共有メニューから「ファイルに保存」を選べます。</p>
@@ -83,17 +98,17 @@
   <canvas id="unity-canvas" width="16" height="16" aria-hidden="true" tabindex="-1"></canvas>
   <script>
     window.testBookBuild = {
-      loaderUrl: "Build/Webビルド.loader.js",
+      loaderUrl: "Build/Webビルド.loader.js?v=profile",
       config: {
-        dataUrl: "Build/Webビルド.data",
-        frameworkUrl: "Build/Webビルド.framework.js",
-        codeUrl: "Build/Webビルド.wasm",
+        dataUrl: "Build/Webビルド.data?v=profile",
+        frameworkUrl: "Build/Webビルド.framework.js?v=profile",
+        codeUrl: "Build/Webビルド.wasm?v=profile",
         companyName: "TestBook", productName: "TestBook", productVersion: "1.0",
         matchWebGLToCanvasSize: false
       }
     };
   </script>
-  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会 ／ その他","total":"全25問","guideTitle":"回答方法","guide":"1. 問題を読み、紙に解答を書きます。\n\n2. 解答を撮影し、解答欄に添付します。\n\n3. 写真を確認し、次の問題へ進みます。\n\n4. 最後に「回答終了」を押します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"回答の確認","finishInstructions":"「回答終了」を押してPDFを保存し、先生に提出しましょう。","finishButton":"回答終了","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
+  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会 ／ その他","total":"全25問","guideTitle":"回答方法","guide":"1. アイコンと名前を設定します。\n\n2. 問題を読み、紙に解答を書きます。\n\n3. 解答を撮影し、解答欄に添付します。\n\n4. 写真を確認し、次の問題へ進みます。\n\n5. 最後に「回答終了」を押します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"回答の確認","finishInstructions":"「回答終了」を押してPDFを保存し、先生に提出しましょう。","finishButton":"回答終了","profileTitle":"アイコンと名前の設定","nameLabel":"名前","namePlaceholder":"名前を入力してください","iconLabel":"アイコン","iconButton":"アイコン画像を選ぶ","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
   "prompts": [
     "7 ＋ 5 はいくつですか。",
     "16 − 9 はいくつですか。",
@@ -171,9 +186,11 @@
     29
   ]
 }}</script>
-  <script src="book.js"></script>
+  <script src="book.js?v=profile"></script>
 </body>
 </html>
+
+
 
 
 

@@ -26,12 +26,15 @@ const jump = byId("jump");
 const next = byId("next");
 const previous = byId("previous");
 const status = byId("status");
-const attachmentTypes = ["material", "answer"];
+const attachmentTypes = ["material", "answer", "icon"];
+const profileKey = "profile";
+const profileName = byId("profile-name");
+profileName.placeholder = labels.namePlaceholder;
 const questionStore = "questions-v2";
 const imageUrls = {};
 let unity;
 let database;
-let activePage = -2;
+let activePage = -3;
 let pageCount;
 let activeFigure = null;
 let reportQuestions;
@@ -177,12 +180,18 @@ window.testBookShowPage = (page, total, subject) => {
   byId("overview").hidden = !isQuestion;
   byId("meter").hidden = !isQuestion;
   byId("sheet").hidden = !isQuestion;
-  byId("cover").hidden = page !== -2;
-  byId("guide").hidden = page !== -1;
-  previous.hidden = page === -2;
-  previous.textContent = page === -1 ? "← 表紙" : page === 0 ? "← 回答方法" : "← 前の問題";
+  byId("cover").hidden = page !== -3;
+  byId("guide").hidden = page !== -2;
+  byId("profile").hidden = page !== -1;
+  if (page === -1) {
+    const profile = records[profileKey] || {};
+    profileName.value = profile.name ?? "";
+    displayImage("icon", profile.icon);
+  }
+  previous.hidden = page === -3;
+  previous.textContent = page === -2 ? "← 表紙" : page === -1 ? "← 回答方法" : page === 0 ? "← アイコンと名前" : "← 前の問題";
   next.hidden = isFinish;
-  next.textContent = page === -2 ? "回答方法へ →" : page === -1 ? "第1問へ →" : page === total - 1 ? "最後のページへ →" : "次の問題 →";
+  next.textContent = page === -3 ? "回答方法へ →" : page === -2 ? "アイコンと名前の設定へ →" : page === -1 ? "第1問へ →" : page === total - 1 ? "最後のページへ →" : "次の問題 →";
   if (isQuestion) {
     byId("page-number").textContent = `${subject}　 第 ${page + 1} 問 ／ ${total} 問`;
     byId("meter").max = total;
@@ -194,7 +203,7 @@ window.testBookShowPage = (page, total, subject) => {
   materialSection.toggleAttribute("inert", !isQuestion);
   byId("book").hidden = false;
   if (previousPage !== page) {
-    const panel = byId(isQuestion ? "sheet" : isFinish ? "finish" : page === -2 ? "cover" : "guide");
+    const panel = byId(isQuestion ? "sheet" : isFinish ? "finish" : page === -3 ? "cover" : page === -2 ? "guide" : "profile");
     panel.classList.remove("turn-forward", "turn-back");
     void panel.offsetWidth;
     panel.classList.add(page > previousPage ? "turn-forward" : "turn-back");
@@ -205,14 +214,14 @@ window.testBookShowPage = (page, total, subject) => {
   }
 };
 
-function fitImage(file) {
+function fitImage(file, maxSize) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     const url = URL.createObjectURL(file);
     image.onload = () => {
       URL.revokeObjectURL(url);
       try {
-        const scale = Math.min(1, 2000 / Math.max(image.naturalWidth, image.naturalHeight));
+        const scale = Math.min(1, maxSize / Math.max(image.naturalWidth, image.naturalHeight));
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
         canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -236,10 +245,11 @@ function fitImage(file) {
 const latestImages = new Map();
 
 async function attachImage(event, type) {
-  const page = activePage;
+  const isIcon = type === "icon";
+  const page = isIcon ? profileKey : activePage;
   const file = event.target.files[0];
   event.target.value = "";
-  if (!file || page < 0 || page >= pageCount) return;
+  if (!file || (isIcon ? activePage !== -1 : page < 0 || page >= pageCount)) return;
   const key = page + ":" + type;
   const token = {};
   latestImages.set(key, token);
@@ -247,10 +257,10 @@ async function attachImage(event, type) {
   pendingImages++;
   updateStatus();
   try {
-    const blob = await fitImage(file);
+    const blob = await fitImage(file, isIcon ? 512 : 2000);
     if (latestImages.get(key) !== token) return;
     save(page, { [type]: blob });
-    if (page === activePage) displayImage(type, blob);
+    if (isIcon ? activePage === -1 : page === activePage) displayImage(type, blob);
   } catch (error) {
     if (latestImages.get(key) === token) {
       imageError = "画像を読み込めませんでした。JPEGやPNGの画像を選んでください。";
@@ -262,6 +272,7 @@ async function attachImage(event, type) {
   }
 }
 
+profileName.addEventListener("input", () => save(profileKey, { name: profileName.value }));
 question.addEventListener("input", () => save(activePage, { text: question.value }));
 jump.addEventListener("change", () => goTo(Number(jump.value)));
 previous.addEventListener("click", () => goTo(activePage - 1));
@@ -272,8 +283,9 @@ byId("camera").addEventListener("change", (event) => attachImage(event, "answer"
 for (const type of attachmentTypes) {
   byId("pick-" + type).addEventListener("change", (event) => attachImage(event, type));
   byId("remove-" + type).addEventListener("click", () => {
-    latestImages.delete(activePage + ":" + type);
-    save(activePage, { [type]: null });
+    const page = type === "icon" ? profileKey : activePage;
+    latestImages.delete(page + ":" + type);
+    save(page, { [type]: null });
     displayImage(type, null);
     byId("pick-" + type).focus();
   });
@@ -286,6 +298,7 @@ function answerSummary() {
 
 const reportUrls = [];
 const reportItems = byId("report-items");
+const reportProfile = byId("report-profile");
 const reportStatus = byId("report-status");
 const printButton = byId("print-report");
 let reportSession = 0;
@@ -293,6 +306,7 @@ let reportSession = 0;
 function clearReport() {
   document.body.classList.remove("report-ready");
   reportItems.replaceChildren();
+  reportProfile.replaceChildren();
   for (const url of reportUrls.splice(0)) URL.revokeObjectURL(url);
 }
 
@@ -329,6 +343,11 @@ async function showReport() {
   const { subjects, pagesPerSubject, questions } = reportQuestions;
   const figures = new Map(questions.figures.map(figure => [figure.number, figure]));
   const pending = [];
+  const profile = records[profileKey] || {};
+  if (profile.icon) pending.push(reportImage(reportProfile, profile.icon, "回答者のアイコン", "report-icon"));
+  if (profile.name?.trim()) {
+    reportProfile.append(reportElement("p", "名前　" + profile.name.trim()));
+  }
   for (let index = 0; index < questions.prompts.length; index++) {
     const number = index + 1;
     const record = records[index] || {};
@@ -400,7 +419,7 @@ async function start() {
   loader.onload = async () => {
     try {
       unity = await createUnityInstance(byId("unity-canvas"), config);
-      goTo(-2);
+      goTo(-3);
       updateStatus();
     } catch (error) {
       loadMessage = "学力テストを起動できませんでした。WebGL 2 対応のブラウザーで開いてください。";
@@ -412,6 +431,7 @@ async function start() {
 }
 
 start();
+
 
 
 
