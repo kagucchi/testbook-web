@@ -78,7 +78,7 @@
         <button id="previous" type="button">← 前の問題</button>
         <button id="next" type="button">次の問題 →</button>
       </nav>
-      <p class="footer">入力した問題文と画像は、このブラウザーに保存されます。</p>
+      <p class="footer">入力した内容はこのブラウザーに下書き保存されます。</p>
     </section>
   </main>
   <section id="report" class="shell" hidden>
@@ -87,9 +87,8 @@
       <div id="report-profile"></div>
       <p id="report-summary"></p>
       <div class="report-controls">
-        <p>印刷画面で「PDFとして保存」を選びます。iPhoneのSafariでは、印刷プレビューの共有メニューから「ファイルに保存」を選べます。</p>
         <button type="button" id="report-back">← テストへ戻る</button>
-        <button type="button" class="primary" id="print-report" disabled>PDFとして保存</button>
+        <button type="button" class="primary" id="submit-report" disabled>提出する</button>
         <p id="report-status" role="status"></p>
       </div>
     </header>
@@ -108,7 +107,7 @@
       }
     };
   </script>
-  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会 ／ その他","total":"全25問","guideTitle":"回答方法","guide":"1. アイコンと名前を設定します。\n\n2. 問題を読み、紙に解答を書きます。\n\n3. 解答を撮影し、解答欄に添付します。\n\n4. 写真を確認し、次の問題へ進みます。\n\n5. 最後に「回答終了」を押します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"回答の確認","finishInstructions":"「回答終了」を押してPDFを保存し、先生に提出しましょう。","finishButton":"回答終了","profileTitle":"アイコンと名前の設定","nameLabel":"名前","namePlaceholder":"名前を入力してください","iconLabel":"アイコン","iconButton":"アイコン画像を選ぶ","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
+  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会 ／ その他","total":"全25問","guideTitle":"回答方法","guide":"1. アイコンと名前を設定します。\n\n2. 問題を読み、紙に解答を書きます。\n\n3. 解答を撮影し、解答欄に添付します。\n\n4. 写真を確認し、次の問題へ進みます。\n\n5. 最後に「回答終了」を押し、内容を確認して提出します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"回答の確認","finishInstructions":"「回答終了」を押して内容を確認し、「提出する」を押しましょう。","finishButton":"回答終了","profileTitle":"アイコンと名前の設定","nameLabel":"名前","namePlaceholder":"名前を入力してください","iconLabel":"アイコン","iconButton":"アイコン画像を選ぶ","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
   "prompts": [
     "7 ＋ 5 はいくつですか。",
     "16 − 9 はいくつですか。",
@@ -186,9 +185,11 @@
     29
   ]
 }}</script>
-  <script src="book.js?v=profile"></script>
+  <script src="submission-config.js"></script>
+  <script src="book.js?v=submission"></script>
 </body>
 </html>
+
 
 
 

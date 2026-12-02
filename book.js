@@ -300,7 +300,9 @@ const reportUrls = [];
 const reportItems = byId("report-items");
 const reportProfile = byId("report-profile");
 const reportStatus = byId("report-status");
-const printButton = byId("print-report");
+const submitButton = byId("submit-report");
+const submissionKey = "submission";
+let sending = false;
 let reportSession = 0;
 
 function clearReport() {
@@ -336,7 +338,7 @@ async function showReport() {
   if (pendingImages || !reportQuestions) return;
   const session = ++reportSession;
   clearReport();
-  printButton.disabled = true;
+  submitButton.disabled = true;
   reportStatus.textContent = "画像を準備しています…";
   byId("report-summary").textContent = answerSummary();
 
@@ -378,9 +380,9 @@ async function showReport() {
   byId("report-title").focus({ preventScroll: true });
   await Promise.all(pending);
   if (session !== reportSession) return;
-  reportStatus.textContent = "";
-  printButton.disabled = false;
-  document.body.classList.add("report-ready");
+  const receipt = records[submissionKey]?.receipt;
+  reportStatus.textContent = receipt ? "提出済みです。受付番号 " + receipt : "";
+  submitButton.disabled = Boolean(receipt);
 }
 
 byId("finish-button").addEventListener("click", showReport);
@@ -393,10 +395,66 @@ byId("report-back").addEventListener("click", () => {
   window.scrollTo(0, 0);
   byId("finish-button").focus({ preventScroll: true });
 });
-printButton.addEventListener("click", () => window.print());
+async function submitReport() {
+  if (sending || records[submissionKey]?.receipt || !reportQuestions) return;
+  sending = true;
+  submitButton.disabled = true;
+  byId("report-back").disabled = true;
+  reportStatus.textContent = "提出しています…";
+
+  try {
+    const id = records[submissionKey]?.id || crypto.randomUUID();
+    if (!records[submissionKey]?.id) {
+      save(submissionKey, { id });
+    }
+    const { subjects, pagesPerSubject, questions } = reportQuestions;
+    const profile = records[profileKey] || {};
+    const form = new FormData();
+    const answers = questions.prompts.map((prompt, index) => {
+      const record = records[index] || {};
+      const image = record.answer ? "answer-" + (index + 1) : null;
+      if (image) form.set(image, record.answer, image + ".jpg");
+      return {
+        number: index + 1,
+        subject: subjects[Math.floor(index / pagesPerSubject)] ?? "その他",
+        question: record.text ?? prompt,
+        image
+      };
+    });
+    if (profile.icon) form.set("icon", profile.icon, "icon.jpg");
+    form.set("submission", JSON.stringify({
+      schemaVersion: 1,
+      id,
+      name: profile.name?.trim() ?? "",
+      icon: profile.icon ? "icon" : null,
+      answers
+    }));
+
+    const response = await fetch(window.testBookSubmissionEndpoint, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(90000)
+    });
+    if (!response.ok) throw new Error("Submission HTTP " + response.status);
+
+    const receipt = await response.json();
+    if (receipt.id !== id || !receipt.submittedAt) throw new Error("Invalid submission receipt");
+    save(submissionKey, { receipt: receipt.id });
+    reportStatus.textContent = "提出しました。受付番号 " + receipt.id;
+  } catch (error) {
+    reportStatus.textContent = "提出できませんでした。通信状況を確認し、もう一度「提出する」を押してください。";
+    submitButton.disabled = false;
+    console.error(error);
+  } finally {
+    sending = false;
+    byId("report-back").disabled = false;
+  }
+}
+
+submitButton.addEventListener("click", submitReport);
 
 window.addEventListener("beforeunload", (event) => {
-  if (!pendingImages && !unsaved.size) return;
+  if (!sending && !pendingImages && !unsaved.size) return;
   event.preventDefault();
   event.returnValue = true;
 });
@@ -431,6 +489,7 @@ async function start() {
 }
 
 start();
+
 
 
 
