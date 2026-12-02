@@ -168,10 +168,15 @@ window.testBookShowPage = (page, total, subject) => {
 
   if (initial) {
     pageCount = total;
+    jump.add(new Option("表紙", -3));
+    jump.add(new Option("回答方法", -2));
+    jump.add(new Option("回答者情報", -1));
     for (let index = 0; index < total; index++) {
       jump.add(new Option("第" + (index + 1) + "問", index));
     }
+    jump.add(new Option("提出画面", total));
   }
+  jump.value = String(page);
 
   const isFinish = page === total;
   const isQuestion = page >= 0 && page < total;
@@ -191,12 +196,11 @@ window.testBookShowPage = (page, total, subject) => {
   previous.hidden = page === -3;
   previous.textContent = page === -2 ? "← 表紙" : page === -1 ? "← 回答方法" : page === 0 ? "← アイコンと名前" : "← 前の問題";
   next.hidden = isFinish;
-  next.textContent = page === -3 ? "回答方法へ →" : page === -2 ? "アイコンと名前の設定へ →" : page === -1 ? "第1問へ →" : page === total - 1 ? "最後のページへ →" : "次の問題 →";
+  next.textContent = page === -3 ? "回答方法へ →" : page === -2 ? "回答者情報設定へ→" : page === -1 ? "第1問へ →" : page === total - 1 ? "最後のページへ →" : "次の問題 →";
   if (isQuestion) {
     byId("page-number").textContent = `${subject}　 第 ${page + 1} 問 ／ ${total} 問`;
     byId("meter").max = total;
     byId("meter").value = page + 1;
-    jump.value = String(page);
     if (previousPage !== page || initial) renderQuestion(questions.prompts[page]);
   }
 
@@ -489,6 +493,8 @@ async function start() {
 }
 
 start();
+
+
 
 
 

@@ -33,6 +33,7 @@ body { margin: 0; }
 .cover h2 { font-size: clamp(2.35rem, 9vw, 4.4rem); margin: .12em 0; }
 .overview, .section-line { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 #page-number { margin: 0; font-size: 1.15rem; }
+.jump-bar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 .jump { font-size: .85rem; }
 select, button { min-height: 44px; font: inherit; color: var(--ink); }
 select { border: 1px solid var(--line); border-radius: 8px; background: white; padding: 3px 8px; }
@@ -51,7 +52,7 @@ button { border: 1px solid var(--line); border-radius: 9px; background: white; p
 button:disabled { opacity: .5; cursor: default; }
 .camera { margin-top: 10px; }
 nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; }
-#next { background: var(--ink); color: white; margin-left: auto; }
+#next { background: var(--ink); color: white; margin-left: auto; white-space: nowrap; }
 .footer { text-align: center; }
 #unity-canvas { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .turn-forward { animation: flip-forward 240ms ease-out; }
@@ -111,3 +112,5 @@ nav { display: flex; align-items: center; justify-content: space-between; gap: 1
 #report-profile { display: flex; align-items: center; gap: 12px; }
 #report-profile:empty { display: none; }
 .report-icon { width: 54px; height: 54px; object-fit: contain; }
+
+
