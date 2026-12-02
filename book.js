@@ -199,6 +199,7 @@ window.testBookShowPage = (page, total, subject) => {
   next.textContent = page === -3 ? "回答方法へ →" : page === -2 ? "回答者情報設定へ→" : page === -1 ? "第1問へ →" : page === total - 1 ? "最後のページへ →" : "次の問題 →";
   if (isQuestion) {
     byId("page-number").textContent = `${subject}　 第 ${page + 1} 問 ／ ${total} 問`;
+    byId("question-points").textContent = `配点 ${questions.points[page]} 点`;
     byId("meter").max = total;
     byId("meter").value = page + 1;
     if (previousPage !== page || initial) renderQuestion(questions.prompts[page]);
@@ -360,7 +361,7 @@ async function showReport() {
     const figure = figures.get(number);
     const entry = document.createElement("article");
     entry.className = "report-item";
-    const heading = reportElement("h3", `第${number}問　${subjects[Math.floor(index / pagesPerSubject)] ?? "その他"}`);
+    const heading = reportElement("h3", `第${number}問　${subjects[Math.floor(index / pagesPerSubject)] ?? "その他"}（${questions.points[index]}点）`);
     const prompt = reportElement("p", record.text ?? questions.prompts[index]);
     prompt.className = "report-prompt";
     entry.append(heading, prompt);
@@ -493,6 +494,7 @@ async function start() {
 }
 
 start();
+
 
 
 
