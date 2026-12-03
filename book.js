@@ -186,6 +186,7 @@ window.testBookShowPage = (page, total, subject) => {
   byId("meter").hidden = !isQuestion;
   byId("sheet").hidden = !isQuestion;
   byId("cover").hidden = page !== -3;
+  next.classList.toggle("cover-next", page === -3);
   byId("guide").hidden = page !== -2;
   byId("profile").hidden = page !== -1;
   if (page === -1) {
@@ -495,6 +496,7 @@ async function start() {
 }
 
 start();
+
 
 
 
