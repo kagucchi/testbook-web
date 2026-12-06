@@ -64,7 +64,6 @@ let saveError = "";
 let imageError = "";
 const attemptKey = "attempt-reset";
 let attemptToken = "";
-let resetMessage = "";
 let reloadingAttempt = false;
 const attemptChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("test-book-attempt") : null;
 attemptChannel?.addEventListener("message", event => {
@@ -77,7 +76,7 @@ function reloadAttempt() {
 }
 
 function updateStatus() {
-  status.textContent = loadMessage || imageError || saveError || resetMessage ||
+  status.textContent = loadMessage || imageError || saveError ||
     (pendingImages ? "画像を処理中…" : pendingWrites ? "保存中…" : "");
   status.classList.toggle("error", Boolean(imageError || saveError));
   byId("finish-button").disabled = pendingImages > 0;
@@ -126,7 +125,6 @@ function loadRecords() {
 const unsaved = new Map();
 
 function save(page, changes) {
-  resetMessage = "";
   const record = { ...records[page], ...changes, page };
   records[page] = record;
   unsaved.set(page, record);
@@ -549,7 +547,6 @@ async function checkSubmissionStatus() {
     latestImages.clear();
     if (cropDialog.open) cropDialog.close("cancel");
     saveError = imageError = "";
-    resetMessage = "提出が取り消されました。最初から解答して再提出できます。";
     for (const type of attachmentTypes) {
       if (imageUrls[type]) URL.revokeObjectURL(imageUrls[type]);
       delete imageUrls[type];
