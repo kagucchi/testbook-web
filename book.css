@@ -139,13 +139,13 @@ nav { display: flex; align-items: center; justify-content: space-between; gap: 1
   margin: 12px auto 0;
   padding: 8px 16px 8px 8px;
   border: 1px solid var(--line);
-  border-radius: 45px;
+  border-radius: 0;
   color: var(--ink);
   background: white;
   font-size: 1.5rem;
   font-weight: 700;
 }
-.profile-preview-avatar { width: 72px; height: 72px; flex: 0 0 auto; border-radius: 50%; background: #dce9e3; overflow: hidden; display: flex; align-items: center; }
+.profile-preview-avatar { width: 72px; height: 72px; flex: 0 0 auto; border-radius: 0; background: #dce9e3; overflow: hidden; display: flex; align-items: center; }
 .profile-preview-avatar img { display: block; width: 100%; height: auto; }
 #profile-preview-name { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-input { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
