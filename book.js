@@ -22,19 +22,37 @@ for (const root of [document, materialSection]) {
     element.textContent = labels[element.dataset.sceneText];
   }
 }
+let patternDensity;
+function updatePatternScale() {
+  const density = window.devicePixelRatio;
+  document.body.style.setProperty("--pattern-native-width", (1170 / density) + "px");
+  patternDensity?.removeEventListener("change", updatePatternScale);
+  patternDensity = window.matchMedia("(resolution: " + density + "dppx)");
+  patternDensity.addEventListener("change", updatePatternScale);
+}
+window.addEventListener("resize", updatePatternScale);
+updatePatternScale();
+
 const jump = byId("jump");
 const next = byId("next");
 const previous = byId("previous");
 const status = byId("status");
 const attachmentTypes = ["material", "answer", "icon"];
+const coverPage = -4;
+const guidePage = -3;
+const profilePage = -2;
+const predictionPage = -1;
 const profileKey = "profile";
+const rankInput = byId("predicted-rank");
+const motivationInput = byId("motivation");
 const profileName = byId("profile-name");
 profileName.placeholder = labels.namePlaceholder;
 const questionStore = "questions-v2";
 const imageUrls = {};
+const latestImages = new Map();
 let unity;
 let database;
-let activePage = -3;
+let activePage = coverPage;
 let pageCount;
 let activeFigure = null;
 let reportQuestions;
@@ -44,9 +62,22 @@ let pendingImages = 0;
 let loadMessage = "";
 let saveError = "";
 let imageError = "";
+const attemptKey = "attempt-reset";
+let attemptToken = "";
+let resetMessage = "";
+let reloadingAttempt = false;
+const attemptChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("test-book-attempt") : null;
+attemptChannel?.addEventListener("message", event => {
+  if (database && event.data !== attemptToken) reloadAttempt();
+});
+
+function reloadAttempt() {
+  reloadingAttempt = true;
+  window.location.reload();
+}
 
 function updateStatus() {
-  status.textContent = loadMessage || imageError || saveError ||
+  status.textContent = loadMessage || imageError || saveError || resetMessage ||
     (pendingImages ? "画像を処理中…" : pendingWrites ? "保存中…" : "");
   status.classList.toggle("error", Boolean(imageError || saveError));
   byId("finish-button").disabled = pendingImages > 0;
@@ -95,6 +126,7 @@ function loadRecords() {
 const unsaved = new Map();
 
 function save(page, changes) {
+  resetMessage = "";
   const record = { ...records[page], ...changes, page };
   records[page] = record;
   unsaved.set(page, record);
@@ -117,7 +149,16 @@ function writeRecord(record) {
     saveError = "保存に失敗しました。端末の空き容量やブラウザーの設定を確認してください。";
     updateStatus();
   };
-  transaction.objectStore(questionStore).put(record, record.page);
+  const store = transaction.objectStore(questionStore);
+  const token = attemptToken;
+  const marker = store.get(attemptKey);
+  marker.onsuccess = () => {
+    if ((marker.result?.token ?? "") !== token) {
+      if (token === attemptToken) reloadAttempt();
+      return;
+    }
+    store.put(record, record.page);
+  };
 }
 
 function displayImage(type, blob) {
@@ -139,6 +180,12 @@ function displayImage(type, blob) {
   image.hidden = !visible;
   byId("hint-" + type).hidden = visible;
   byId("remove-" + type).hidden = !blob;
+  if (type === "icon") {
+    const preview = byId("profile-preview-icon");
+    preview.hidden = !blob;
+    if (blob) preview.src = imageUrls.icon;
+    else preview.removeAttribute("src");
+  }
 }
 
 function renderQuestion(prompt) {
@@ -168,9 +215,10 @@ window.testBookShowPage = (page, total, subject) => {
 
   if (initial) {
     pageCount = total;
-    jump.add(new Option("表紙", -3));
-    jump.add(new Option("回答方法", -2));
-    jump.add(new Option("回答者情報", -1));
+    jump.add(new Option("表紙", coverPage));
+    jump.add(new Option("解答方法", guidePage));
+    jump.add(new Option("解答者情報", profilePage));
+    jump.add(new Option("順位予想と意気込み", predictionPage));
     for (let index = 0; index < total; index++) {
       jump.add(new Option("第" + (index + 1) + "問", index));
     }
@@ -180,24 +228,35 @@ window.testBookShowPage = (page, total, subject) => {
 
   const isFinish = page === total;
   const isQuestion = page >= 0 && page < total;
+  const background = isQuestion
+    ? Math.min(reportQuestions.subjects.length, Math.floor(page / reportQuestions.pagesPerSubject)) + 1
+    : 0;
+  document.body.style.setProperty("--page-pattern", "url(backgrounds/" + background + ".png)");
   byId("finish").hidden = !isFinish;
   if (isFinish) byId("answer-count").textContent = answerSummary();
   byId("overview").hidden = !isQuestion;
   byId("meter").hidden = !isQuestion;
   byId("sheet").hidden = !isQuestion;
-  byId("cover").hidden = page !== -3;
-  next.classList.toggle("cover-next", page === -3);
-  byId("guide").hidden = page !== -2;
-  byId("profile").hidden = page !== -1;
-  if (page === -1) {
+  byId("cover").hidden = page !== coverPage;
+  next.classList.toggle("cover-next", page === coverPage);
+  byId("guide").hidden = page !== guidePage;
+  byId("profile").hidden = page !== profilePage;
+  byId("prediction").hidden = page !== predictionPage;
+  if (page === predictionPage) {
+    const profile = records[profileKey] || {};
+    rankInput.value = profile.rankDraft ?? "";
+    motivationInput.value = profile.motivation ?? "";
+  }
+  if (page === profilePage) {
     const profile = records[profileKey] || {};
     profileName.value = profile.name ?? "";
+    updateProfilePreviewName();
     displayImage("icon", profile.icon);
   }
-  previous.hidden = page === -3;
-  previous.textContent = page === -2 ? "← 表紙" : page === -1 ? "← 回答方法" : page === 0 ? "← アイコンと名前" : "← 前の問題";
+  previous.hidden = page === coverPage;
+  previous.textContent = page === guidePage ? "← 表紙" : page === profilePage ? "← 解答方法" : page === predictionPage ? "← 解答者情報" : page === 0 ? "← 順位予想" : "← 前の問題";
   next.hidden = isFinish;
-  next.textContent = page === -3 ? "回答方法へ →" : page === -2 ? "回答者情報設定へ→" : page === -1 ? "第1問へ →" : page === total - 1 ? "最後のページへ →" : "次の問題 →";
+  next.textContent = page === coverPage ? "解答方法へ →" : page === guidePage ? "解答者情報設定へ→" : page === profilePage ? "順位予想へ →" : page === predictionPage ? "第1問へ →" : page === total - 1 ? "最後のページへ →" : "次の問題 →";
   if (isQuestion) {
     byId("page-number").textContent = `${subject}　 第 ${page + 1} 問 ／ ${total} 問`;
     byId("question-points").textContent = `配点 ${questions.points[page]} 点`;
@@ -209,7 +268,7 @@ window.testBookShowPage = (page, total, subject) => {
   materialSection.toggleAttribute("inert", !isQuestion);
   byId("book").hidden = false;
   if (previousPage !== page) {
-    const panel = byId(isQuestion ? "sheet" : isFinish ? "finish" : page === -3 ? "cover" : page === -2 ? "guide" : "profile");
+    const panel = byId(isQuestion ? "sheet" : isFinish ? "finish" : page === coverPage ? "cover" : page === guidePage ? "guide" : page === profilePage ? "profile" : "prediction");
     panel.classList.remove("turn-forward", "turn-back");
     void panel.offsetWidth;
     panel.classList.add(page > previousPage ? "turn-forward" : "turn-back");
@@ -220,42 +279,135 @@ window.testBookShowPage = (page, total, subject) => {
   }
 };
 
-function fitImage(file, maxSize) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    const url = URL.createObjectURL(file);
-    image.onload = () => {
-      URL.revokeObjectURL(url);
-      try {
-        const scale = Math.min(1, maxSize / Math.max(image.naturalWidth, image.naturalHeight));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-        const context = canvas.getContext("2d");
-        context.fillStyle = "#fff";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Image encoding failed")), "image/jpeg", 0.88);
-      } catch (error) {
-        reject(error);
-      }
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Image decoding failed"));
-    };
-    image.src = url;
+const maxAttachmentBytes = 1400000;
+const cropRatios = { icon: [1, 1], answer: [410, 151], material: [410, 104] };
+const cropDialog = byId("image-crop");
+const cropPreview = byId("image-crop-preview");
+const cropSelection = byId("image-crop-selection");
+
+function chooseImageCrop(image, type) {
+  const [ratioWidth, ratioHeight] = cropRatios[type];
+  const ratio = ratioWidth / ratioHeight;
+  const imageWidth = image.naturalWidth;
+  const imageHeight = image.naturalHeight;
+  const maxWidth = Math.min(imageWidth, imageHeight * ratio);
+  const width = maxWidth * 0.76;
+  let crop = { x: (imageWidth - width) / 2, y: (imageHeight - width / ratio) / 2, width, height: width / ratio };
+  cropPreview.style.setProperty("--crop-image-ratio", imageWidth / imageHeight);
+  image.alt = "";
+  image.draggable = false;
+  cropPreview.prepend(image);
+  cropDialog.returnValue = "cancel";
+
+  function drawCrop() {
+    cropSelection.style.left = (100 * crop.x / imageWidth) + "%";
+    cropSelection.style.top = (100 * crop.y / imageHeight) + "%";
+    cropSelection.style.width = (100 * crop.width / imageWidth) + "%";
+    cropSelection.style.height = (100 * crop.height / imageHeight) + "%";
+  }
+
+  function moveCrop(start, dx, dy, corner) {
+    const clamp = (value, limit) => Math.max(0, Math.min(value, limit));
+    if (!corner) {
+      crop = { ...start, x: clamp(start.x + dx, imageWidth - start.width), y: clamp(start.y + dy, imageHeight - start.height) };
+    } else {
+      const sx = Number(corner.dataset.x);
+      const sy = Number(corner.dataset.y);
+      const x = sx === 1 ? start.x : start.x + start.width;
+      const y = sy === 1 ? start.y : start.y + start.height;
+      const limit = Math.min(sx === 1 ? imageWidth - x : x, (sy === 1 ? imageHeight - y : y) * ratio);
+      const stage = cropPreview.getBoundingClientRect();
+      const handleWidth = Math.max(24, 24 * ratio) * imageWidth / stage.width;
+      const minimum = Math.min(limit, start.width, Math.max(maxWidth * 0.12, handleWidth));
+      const width = Math.max(minimum, Math.min(limit, start.width + (dx * sx + dy * sy / ratio) / (1 + 1 / (ratio * ratio))));
+      const height = width / ratio;
+      crop = { x: sx === 1 ? x : x - width, y: sy === 1 ? y : y - height, width, height };
+    }
+    drawCrop();
+  }
+
+  return new Promise((resolve) => {
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    let drag;
+    cropSelection.addEventListener("pointerdown", (event) => {
+      if (drag || event.button !== 0) return;
+      cropSelection.setPointerCapture(event.pointerId);
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, crop, corner: event.target.closest(".crop-handle") };
+    }, options);
+    cropSelection.addEventListener("pointermove", (event) => {
+      if (drag?.id !== event.pointerId) return;
+      const bounds = cropPreview.getBoundingClientRect();
+      moveCrop(drag.crop, (event.clientX - drag.x) * imageWidth / bounds.width,
+        (event.clientY - drag.y) * imageHeight / bounds.height, drag.corner);
+    }, options);
+    cropSelection.addEventListener("lostpointercapture", (event) => {
+      if (drag?.id === event.pointerId) drag = undefined;
+    }, options);
+    cropSelection.addEventListener("keydown", (event) => {
+      const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+      if (!direction) return;
+      event.preventDefault();
+      const step = maxWidth * (event.shiftKey ? 0.08 : 0.02);
+      moveCrop(crop, direction[0] * step, direction[1] * step, event.target.closest(".crop-handle"));
+    }, options);
+    cropDialog.addEventListener("close", () => {
+      listeners.abort();
+      image.remove();
+      resolve(cropDialog.returnValue === "attach" ? crop : null);
+    }, { once: true });
+    drawCrop();
+    cropDialog.showModal();
   });
 }
 
-const latestImages = new Map();
+async function fitImage(file, type, isCurrent) {
+  const image = new Image();
+  const url = URL.createObjectURL(file);
+  try {
+    image.src = url;
+    await image.decode();
+    if (!isCurrent()) return null;
+    const crop = await chooseImageCrop(image, type);
+    if (!crop || !isCurrent()) return null;
+    const maxSize = type === "icon" ? 512 : 2000;
+    const longestSide = Math.max(crop.width, crop.height);
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    const encode = (type, quality) => new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Image encoding failed")), type, quality);
+    });
+    let scale = Math.min(1, maxSize / longestSide);
+    while (true) {
+      canvas.width = Math.max(1, Math.round(crop.width * scale));
+      canvas.height = Math.max(1, Math.round(crop.height * scale));
+      context.imageSmoothingQuality = "high";
+      context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
+      if (file.type === "image/png") {
+        const png = await encode("image/png");
+        if (png.size <= maxAttachmentBytes) return png;
+      }
+      context.globalCompositeOperation = "destination-over";
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      for (const quality of [0.94, 0.88]) {
+        const jpeg = await encode("image/jpeg", quality);
+        if (jpeg.size <= maxAttachmentBytes) return jpeg;
+      }
+      scale *= 0.8;
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 async function attachImage(event, type) {
   const isIcon = type === "icon";
   const page = isIcon ? profileKey : activePage;
   const file = event.target.files[0];
   event.target.value = "";
-  if (!file || (isIcon ? activePage !== -1 : page < 0 || page >= pageCount)) return;
+  if (!file || pendingImages || (isIcon ? activePage !== profilePage : page < 0 || page >= pageCount)) return;
   const key = page + ":" + type;
   const token = {};
   latestImages.set(key, token);
@@ -263,10 +415,11 @@ async function attachImage(event, type) {
   pendingImages++;
   updateStatus();
   try {
-    const blob = await fitImage(file, isIcon ? 512 : 2000);
-    if (latestImages.get(key) !== token) return;
+    const isCurrent = () => latestImages.get(key) === token;
+    const blob = await fitImage(file, type, isCurrent);
+    if (!blob || !isCurrent()) return;
     save(page, { [type]: blob });
-    if (isIcon ? activePage === -1 : page === activePage) displayImage(type, blob);
+    if (isIcon ? activePage === profilePage : page === activePage) displayImage(type, blob);
   } catch (error) {
     if (latestImages.get(key) === token) {
       imageError = "画像を読み込めませんでした。JPEGやPNGの画像を選んでください。";
@@ -278,7 +431,33 @@ async function attachImage(event, type) {
   }
 }
 
-profileName.addEventListener("input", () => save(profileKey, { name: profileName.value }));
+function updateProfilePreviewName() {
+  const name = profileName.value.trim();
+  const preview = byId("profile-preview-name");
+  preview.textContent = name || "名前未設定";
+  preview.title = name;
+}
+
+profileName.addEventListener("input", () => {
+  updateProfilePreviewName();
+  save(profileKey, { name: profileName.value });
+});
+rankInput.addEventListener("input", () => {
+  const rank = rankInput.value.normalize("NFKC").trim();
+  if (rank !== "" && (!/^\d+$/.test(rank) || !Number.isSafeInteger(Number(rank)) || Number(rank) < 1)) {
+    rankInput.value = records[profileKey]?.rankDraft ?? "";
+    return;
+  }
+  rankInput.value = rank;
+  save(profileKey, { rankDraft: rank });
+});
+motivationInput.addEventListener("input", () => save(profileKey, { motivation: motivationInput.value }));
+
+function predictedRank(profile) {
+  const rank = Number(profile.rankDraft);
+  return Number.isSafeInteger(rank) && rank >= 1 ? rank : null;
+}
+
 question.addEventListener("input", () => save(activePage, { text: question.value }));
 jump.addEventListener("change", () => goTo(Number(jump.value)));
 previous.addEventListener("click", () => goTo(activePage - 1));
@@ -305,17 +484,100 @@ function answerSummary() {
 const reportUrls = [];
 const reportItems = byId("report-items");
 const reportProfile = byId("report-profile");
+const reportPrediction = byId("report-prediction");
 const reportStatus = byId("report-status");
 const submitButton = byId("submit-report");
 const submissionKey = "submission";
 const submissionEndpoint = "https://esprit.sakura.ne.jp/testbook/api/index.php?action=submit";
 let sending = false;
+let checkingSubmission = false;
 let reportSession = 0;
 
+function clearDeletedAttempt(receipt) {
+  if (!database) return Promise.resolve(true);
+  return new Promise((resolve, reject) => {
+    const stores = database.objectStoreNames.contains("questions") ? [questionStore, "questions"] : [questionStore];
+    const transaction = database.transaction(stores, "readwrite");
+    const active = transaction.objectStore(questionStore);
+    const current = active.get(submissionKey);
+    let cleared = false;
+    let nextToken = "";
+    current.onsuccess = () => {
+      if (current.result?.receipt !== receipt) return;
+      nextToken = crypto.randomUUID();
+      for (const name of stores) transaction.objectStore(name).clear();
+      active.put({page: attemptKey, token: nextToken}, attemptKey);
+      cleared = true;
+    };
+    transaction.oncomplete = () => {
+      if (cleared) {
+        attemptToken = nextToken;
+        attemptChannel?.postMessage(nextToken);
+      }
+      resolve(cleared);
+    };
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+async function checkSubmissionStatus() {
+  const receipt = records[submissionKey]?.receipt;
+  if (!receipt || checkingSubmission || sending || document.hidden) return;
+  checkingSubmission = true;
+  try {
+    const url = new URL(submissionEndpoint);
+    url.searchParams.set("action", "submission-status");
+    url.searchParams.set("id", receipt);
+    const response = await fetch(url, {cache: "no-store", signal: AbortSignal.timeout(8000)});
+    if (!response.ok) return;
+    const state = await response.json();
+    if (state.id !== receipt || state.exists !== false || records[submissionKey]?.receipt !== receipt) return;
+    let cleared;
+    try {
+      cleared = await clearDeletedAttempt(receipt);
+    } catch {
+      saveError = "削除済みの提出の下書きを消去できませんでした。ページを開き直すと再確認します。";
+      updateStatus();
+      return;
+    }
+    if (!cleared) {
+      reloadAttempt();
+      return;
+    }
+    records = [];
+    unsaved.clear();
+    latestImages.clear();
+    if (cropDialog.open) cropDialog.close("cancel");
+    saveError = imageError = "";
+    resetMessage = "提出が取り消されました。最初から解答して再提出できます。";
+    for (const type of attachmentTypes) {
+      if (imageUrls[type]) URL.revokeObjectURL(imageUrls[type]);
+      delete imageUrls[type];
+    }
+    reportSession++;
+    clearReport();
+    byId("report").hidden = true;
+    document.querySelector("main").hidden = false;
+    document.title = labels.title;
+    if (unity) goTo(coverPage);
+    window.scrollTo(0, 0);
+    updateStatus();
+  } catch {
+    // Keep local data when the server status cannot be verified.
+  } finally {
+    checkingSubmission = false;
+  }
+}
+
+document.addEventListener("visibilitychange", checkSubmissionStatus);
+window.addEventListener("focus", checkSubmissionStatus);
+window.addEventListener("pageshow", checkSubmissionStatus);
+window.setInterval(checkSubmissionStatus, 15000);
 function clearReport() {
   document.body.classList.remove("report-ready");
   reportItems.replaceChildren();
   reportProfile.replaceChildren();
+  reportPrediction.replaceChildren();
   for (const url of reportUrls.splice(0)) URL.revokeObjectURL(url);
 }
 
@@ -353,10 +615,15 @@ async function showReport() {
   const figures = new Map(questions.figures.map(figure => [figure.number, figure]));
   const pending = [];
   const profile = records[profileKey] || {};
-  if (profile.icon) pending.push(reportImage(reportProfile, profile.icon, "回答者のアイコン", "report-icon"));
+  if (profile.icon) pending.push(reportImage(reportProfile, profile.icon, "解答者のアイコン", "report-icon"));
   if (profile.name?.trim()) {
     reportProfile.append(reportElement("p", "名前　" + profile.name.trim()));
   }
+  const rank = predictedRank(profile);
+  const motivation = profile.motivation?.trim();
+  reportPrediction.hidden = rank === null && !motivation;
+  if (rank !== null) reportPrediction.append(reportElement("p", "順位予想　" + rank + "位"));
+  if (motivation) reportPrediction.append(reportElement("p", "意気込み　" + motivation));
   for (let index = 0; index < questions.prompts.length; index++) {
     const number = index + 1;
     const record = records[index] || {};
@@ -380,7 +647,7 @@ async function showReport() {
     reportItems.append(entry);
   }
 
-  document.title = labels.title + " 回答結果";
+  document.title = labels.title + " 解答結果";
   document.querySelector("main").hidden = true;
   byId("report").hidden = false;
   window.scrollTo(0, 0);
@@ -402,6 +669,11 @@ byId("report-back").addEventListener("click", () => {
   window.scrollTo(0, 0);
   byId("finish-button").focus({ preventScroll: true });
 });
+function attachSubmissionImage(form, field, image) {
+  const extension = image.type === "image/png" ? ".png" : ".jpg";
+  form.set(field, image, field + extension);
+}
+
 async function submitReport() {
   if (sending || records[submissionKey]?.receipt || !reportQuestions) return;
   sending = true;
@@ -420,7 +692,7 @@ async function submitReport() {
     const answers = questions.prompts.map((prompt, index) => {
       const record = records[index] || {};
       const image = record.answer ? "answer-" + (index + 1) : null;
-      if (image) form.set(image, record.answer, image + ".jpg");
+      if (image) attachSubmissionImage(form, image, record.answer);
       return {
         number: index + 1,
         subject: subjects[Math.floor(index / pagesPerSubject)] ?? "その他",
@@ -428,12 +700,14 @@ async function submitReport() {
         image
       };
     });
-    if (profile.icon) form.set("icon", profile.icon, "icon.jpg");
+    if (profile.icon) attachSubmissionImage(form, "icon", profile.icon);
     form.set("submission", JSON.stringify({
       schemaVersion: 1,
       id,
       name: profile.name?.trim() ?? "",
       icon: profile.icon ? "icon" : null,
+      predictedRank: predictedRank(profile),
+      motivation: profile.motivation?.trim() ?? "",
       answers
     }));
 
@@ -461,7 +735,7 @@ async function submitReport() {
 submitButton.addEventListener("click", submitReport);
 
 window.addEventListener("beforeunload", (event) => {
-  if (!sending && !pendingImages && !unsaved.size) return;
+  if (reloadingAttempt || (!sending && !pendingImages && !unsaved.size)) return;
   event.preventDefault();
   event.returnValue = true;
 });
@@ -469,7 +743,11 @@ window.addEventListener("beforeunload", (event) => {
 async function start() {
   try {
     database = await openDatabase();
-    for (const record of await loadRecords()) records[record.page] = record;
+    for (const record of await loadRecords()) {
+      if (record.page === attemptKey) attemptToken = record.token;
+      else records[record.page] = record;
+    }
+    void checkSubmissionStatus();
   } catch (error) {
     saveError = "このブラウザーでは保存領域を利用できません。ページを閉じると入力が消えます。";
   }
@@ -484,7 +762,7 @@ async function start() {
   loader.onload = async () => {
     try {
       unity = await createUnityInstance(byId("unity-canvas"), config);
-      goTo(-3);
+      goTo(coverPage);
       updateStatus();
     } catch (error) {
       loadMessage = "学力テストを起動できませんでした。WebGL 2 対応のブラウザーで開いてください。";
@@ -496,6 +774,7 @@ async function start() {
 }
 
 start();
+
 
 
 

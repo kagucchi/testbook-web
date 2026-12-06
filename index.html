@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>学力テスト</title>
-  <link rel="stylesheet" href="book.css?v=cover-outline">
+  <link rel="preload" href="fonts/NotoSansJP.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="book.css?v=crop-selection">
 </head>
 <body>
   <main class="shell">
@@ -34,6 +35,18 @@
           <span id="hint-icon" data-scene-text="iconButton"></span>
           <img id="image-icon" alt="設定したアイコン" hidden>
         </label>
+        <div class="profile-preview" role="group" aria-label="解答者情報の表示プレビュー">
+          <span class="profile-preview-avatar"><img id="profile-preview-icon" alt="" hidden></span>
+          <span id="profile-preview-name">名前未設定</span>
+        </div>
+      </article>
+      <article id="prediction" class="intro" hidden>
+        <h2 tabindex="-1">順位予想と意気込み</h2>
+        <label class="heading" for="predicted-rank">自分の順位予想</label>
+        <div class="rank-input"><input id="predicted-rank" type="text" inputmode="numeric" placeholder="例：3" maxlength="16" aria-describedby="rank-hint"><span aria-hidden="true">位</span></div>
+        <p id="rank-hint" class="hint">1以上の整数を入力してください。</p>
+        <label class="heading prediction-motivation" for="motivation">意気込み</label>
+        <textarea id="motivation" rows="4" maxlength="1000" placeholder="例：最後までがんばります！"></textarea>
       </article>
       <div id="overview" class="overview">
         <h2 id="page-number"></h2>
@@ -84,8 +97,9 @@
   </main>
   <section id="report" class="shell" hidden>
     <header class="report-heading">
-      <h2 id="report-title" tabindex="-1">学力テスト 回答結果</h2>
+      <h2 id="report-title" tabindex="-1">学力テスト 解答結果</h2>
       <div id="report-profile"></div>
+      <div id="report-prediction" hidden></div>
       <p id="report-summary"></p>
       <div class="report-controls">
         <button type="button" id="report-back">← テストへ戻る</button>
@@ -95,20 +109,38 @@
     </header>
     <div id="report-items"></div>
   </section>
+  <dialog id="image-crop" aria-labelledby="image-crop-title">
+    <form method="dialog">
+      <h2 id="image-crop-title">画像の切り抜き</h2>
+      <p id="image-crop-help" class="hint">四隅をドラッグして枠の大きさを変え、枠内をドラッグして範囲を移動します。明るい部分が添付されます。</p>
+      <div id="image-crop-preview">
+        <div id="image-crop-selection" tabindex="0" role="group" aria-label="切り抜き範囲" aria-describedby="image-crop-help">
+          <button class="crop-handle" type="button" data-x="-1" data-y="-1" aria-label="左上の角"></button>
+          <button class="crop-handle" type="button" data-x="1" data-y="-1" aria-label="右上の角"></button>
+          <button class="crop-handle" type="button" data-x="-1" data-y="1" aria-label="左下の角"></button>
+          <button class="crop-handle" type="button" data-x="1" data-y="1" aria-label="右下の角"></button>
+        </div>
+      </div>
+      <div class="crop-actions">
+        <button type="submit" value="cancel" autofocus>キャンセル</button>
+        <button type="submit" value="attach" class="primary">この範囲を添付</button>
+      </div>
+    </form>
+  </dialog>
   <canvas id="unity-canvas" width="16" height="16" aria-hidden="true" tabindex="-1"></canvas>
   <script>
     window.testBookBuild = {
-      loaderUrl: "Build/Webビルド.loader.js?v=profile",
+      loaderUrl: "Build/Webビルド.loader.js?v=render-quality",
       config: {
-        dataUrl: "Build/Webビルド.data?v=profile",
-        frameworkUrl: "Build/Webビルド.framework.js?v=profile",
-        codeUrl: "Build/Webビルド.wasm?v=profile",
+        dataUrl: "Build/Webビルド.data?v=render-quality",
+        frameworkUrl: "Build/Webビルド.framework.js?v=render-quality",
+        codeUrl: "Build/Webビルド.wasm?v=render-quality",
         companyName: "TestBook", productName: "TestBook", productVersion: "1.0",
         matchWebGLToCanvasSize: false
       }
     };
   </script>
-  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会 ／ その他","total":"全25問 ／ 100点満点","guideTitle":"回答方法","guide":"1. アイコンと名前を設定します。\n\n2. 問題を読み、紙に解答を書きます。\n\n3. 解答を撮影し、解答欄に添付します。\n\n4. 写真を確認し、次の問題へ進みます。\n\n5. 最後に「回答終了」を押し、内容を確認して提出します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"回答の確認","finishInstructions":"「回答終了」を押して内容を確認し、「提出する」を押しましょう。","finishButton":"回答終了","profileTitle":"アイコンと名前の設定","nameLabel":"名前","namePlaceholder":"名前を入力してください","iconLabel":"アイコン","iconButton":"アイコン画像を選ぶ","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
+  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会 ／ その他","total":"全25問 ／ 100点満点","guideTitle":"解答方法","guide":"1. アイコンと名前を設定し、順位予想と意気込みを入力します。\n\n2. 問題を読み、紙に解答を書きます。\n\n3. 解答を撮影し、解答欄に添付します。\n\n4. 写真を確認し、次の問題へ進みます。\n\n5. 最後に「解答終了」を押し、内容を確認して提出します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"解答の確認","finishInstructions":"「解答終了」を押して内容を確認し、「提出する」を押しましょう。","finishButton":"解答終了","profileTitle":"アイコンと名前の設定","nameLabel":"名前","namePlaceholder":"名前を入力してください","iconLabel":"アイコン","iconButton":"アイコン画像を選ぶ","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
   "prompts": [
     "7 ＋ 5 はいくつですか。",
     "16 − 9 はいくつですか。",
@@ -194,7 +226,7 @@
     29
   ]
 }}</script>
-  <script src="book.js?v=cover-pattern"></script>
+  <script src="book.js?v=crop-selection"></script>
 </body>
 </html>
 
