@@ -278,7 +278,7 @@ window.testBookShowPage = (page, total, subject) => {
 };
 
 const maxAttachmentBytes = 1400000;
-const cropRatios = { icon: [1, 1], answer: [410, 151], material: [410, 104] };
+const cropRatios = { icon: [1, 1], answer: [16, 9], material: [410, 104] };
 const cropDialog = byId("image-crop");
 const cropPreview = byId("image-crop-preview");
 const cropSelection = byId("image-crop-selection");

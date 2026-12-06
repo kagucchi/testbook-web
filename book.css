@@ -67,7 +67,7 @@ small, .hint, .footer { color: #465d55; font-size: .85rem; }
 .upload.answer { min-height: 148px; background: var(--scene-image-well, #edf5f2); }
 .upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .upload:has(img:not([hidden])) { min-height: 0; }
-.upload.answer img { aspect-ratio: 410 / 151; }
+.upload.answer img { aspect-ratio: 16 / 9; }
 .upload.material img { aspect-ratio: 410 / 104; }
 .upload img { display: block; width: 100%; height: auto; max-height: 440px; object-fit: cover; object-position: center; }
 :focus-visible, .upload:focus-within { outline: 3px solid #b05b21; outline-offset: 3px; }
