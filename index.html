@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>学力テスト</title>
   <link rel="preload" href="fonts/NotoSansJP.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="book.css?v=answer-16-9">
+  <link rel="stylesheet" href="book.css?v=question-mascot">
 </head>
 <body>
   <main class="shell">
@@ -55,7 +55,10 @@
       <progress id="meter" value="1" max="25" aria-label="現在の問題番号"></progress>
       <article id="sheet" class="sheet">
         <label class="heading" for="question" data-scene-text="questionLabel"></label>
-        <textarea id="question" rows="4"></textarea>
+        <div class="question-input">
+          <textarea id="question" rows="4"></textarea>
+          <img class="question-mascot" src="question-mascot.gif" alt="" width="600" height="600">
+        </div>
         <template id="material-template">
           <section id="material-section" aria-label="問題の図・資料">
             <div class="section-line">
@@ -144,7 +147,7 @@
   "prompts": [
     "7 ＋ 5 はいくつですか。",
     "16 − 9 はいくつですか。",
-    "4 × 3 はいくつですか。",
+    "ノートが4冊ずつ入った袋が3つあります。ノートは全部で何冊ありますか。",
     "絵のりんごは、全部で何個ありますか。",
     "水を冷凍庫に入れて凍らせると、何になりますか。",
     "絵に描かれている、地面を明るく照らすものは何ですか。",
