@@ -4,6 +4,8 @@ const materialTemplate = document.getElementById("material-template");
 const materialSection = materialTemplate.content.firstElementChild.cloneNode(true);
 const byId = (id) => document.getElementById(id) || materialSection.querySelector("#" + id);
 const { labels, questions } = JSON.parse(byId("scene-content").textContent);
+const { subjectNames: subjects, pagesPerSubject } = labels;
+const pageCount = questions.prompts.length;
 const sceneFigures = new Map(questions.figures.map(figure => [figure.number, figure]));
 const question = byId("question");
 for (const [variable, value] of Object.entries({
@@ -50,12 +52,9 @@ profileName.placeholder = labels.namePlaceholder;
 const questionStore = "questions-v2";
 const imageUrls = {};
 const latestImages = new Map();
-let unity;
 let database;
 let activePage = coverPage;
-let pageCount;
 let activeFigure = null;
-let reportQuestions;
 let records = [];
 let pendingWrites = 0;
 let pendingImages = 0;
@@ -199,20 +198,16 @@ function renderQuestion(prompt) {
   displayImage("answer", record.answer);
 }
 
-function goTo(page) {
-  unity.SendMessage("TestBook", "OpenPage", String(page));
-}
-
-window.testBookSetReportQuestions = (json) => { reportQuestions = { ...JSON.parse(json), questions }; };
-
-window.testBookShowPage = (page, total, subject) => {
+function goTo(requestedPage) {
+  const page = Math.max(coverPage, Math.min(requestedPage, pageCount));
+  const total = pageCount;
+  const subject = subjects[Math.floor(page / pagesPerSubject)] ?? "その他";
   const previousPage = activePage;
-  const initial = pageCount === undefined;
+  const initial = jump.options.length === 0;
   activePage = page;
   activeFigure = sceneFigures.get(page + 1) || null;
 
   if (initial) {
-    pageCount = total;
     jump.add(new Option("表紙", coverPage));
     jump.add(new Option("解答方法", guidePage));
     jump.add(new Option("解答者情報", profilePage));
@@ -227,7 +222,7 @@ window.testBookShowPage = (page, total, subject) => {
   const isFinish = page === total;
   const isQuestion = page >= 0 && page < total;
   const background = isQuestion
-    ? Math.min(reportQuestions.subjects.length, Math.floor(page / reportQuestions.pagesPerSubject)) + 1
+    ? Math.min(subjects.length, Math.floor(page / pagesPerSubject)) + 1
     : 0;
   document.body.style.setProperty("--page-pattern", "url(backgrounds/" + background + ".png)");
   byId("finish").hidden = !isFinish;
@@ -275,7 +270,7 @@ window.testBookShowPage = (page, total, subject) => {
     heading.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
-};
+}
 
 const maxAttachmentBytes = 1400000;
 const cropRatios = { icon: [1, 1], answer: [16, 9], material: [410, 104] };
@@ -556,7 +551,7 @@ async function checkSubmissionStatus() {
     byId("report").hidden = true;
     document.querySelector("main").hidden = false;
     document.title = labels.title;
-    if (unity) goTo(coverPage);
+    goTo(coverPage);
     window.scrollTo(0, 0);
     updateStatus();
   } catch {
@@ -601,14 +596,13 @@ function reportImage(entry, imageSource, alt, imageClass) {
 }
 
 async function showReport() {
-  if (pendingImages || !reportQuestions) return;
+  if (pendingImages) return;
   const session = ++reportSession;
   clearReport();
   submitButton.disabled = true;
   reportStatus.textContent = "画像を準備しています…";
   byId("report-summary").textContent = answerSummary();
 
-  const { subjects, pagesPerSubject, questions } = reportQuestions;
   const figures = new Map(questions.figures.map(figure => [figure.number, figure]));
   const pending = [];
   const profile = records[profileKey] || {};
@@ -672,7 +666,7 @@ function attachSubmissionImage(form, field, image) {
 }
 
 async function submitReport() {
-  if (sending || records[submissionKey]?.receipt || !reportQuestions) return;
+  if (sending || records[submissionKey]?.receipt) return;
   sending = true;
   submitButton.disabled = true;
   byId("report-back").disabled = true;
@@ -683,7 +677,6 @@ async function submitReport() {
     if (!records[submissionKey]?.id) {
       save(submissionKey, { id });
     }
-    const { subjects, pagesPerSubject, questions } = reportQuestions;
     const profile = records[profileKey] || {};
     const form = new FormData();
     const answers = questions.prompts.map((prompt, index) => {
@@ -744,30 +737,13 @@ async function start() {
       if (record.page === attemptKey) attemptToken = record.token;
       else records[record.page] = record;
     }
-    void checkSubmissionStatus();
   } catch (error) {
     saveError = "このブラウザーでは保存領域を利用できません。ページを閉じると入力が消えます。";
   }
 
-  const { loaderUrl, config } = window.testBookBuild;
-  const loader = document.createElement("script");
-  loader.src = loaderUrl;
-  loader.onerror = () => {
-    loadMessage = "Unity の読み込みに失敗しました。ページを再読み込みしてください。";
-    updateStatus();
-  };
-  loader.onload = async () => {
-    try {
-      unity = await createUnityInstance(byId("unity-canvas"), config);
-      goTo(coverPage);
-      updateStatus();
-    } catch (error) {
-      loadMessage = "学力テストを起動できませんでした。WebGL 2 対応のブラウザーで開いてください。";
-      updateStatus();
-      console.error(error);
-    }
-  };
-  document.head.append(loader);
+  goTo(coverPage);
+  updateStatus();
+  void checkSubmissionStatus();
 }
 
 start();

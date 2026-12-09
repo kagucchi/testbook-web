@@ -130,20 +130,7 @@
       </div>
     </form>
   </dialog>
-  <canvas id="unity-canvas" width="16" height="16" aria-hidden="true" tabindex="-1"></canvas>
-  <script>
-    window.testBookBuild = {
-      loaderUrl: "Build/Webビルド.loader.js?v=render-quality",
-      config: {
-        dataUrl: "Build/Webビルド.data?v=render-quality",
-        frameworkUrl: "Build/Webビルド.framework.js?v=render-quality",
-        codeUrl: "Build/Webビルド.wasm?v=render-quality",
-        companyName: "TestBook", productName: "TestBook", productVersion: "1.0",
-        matchWebGLToCanvasSize: false
-      }
-    };
-  </script>
-  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会 ／ その他","total":"全25問 ／ 100点満点","guideTitle":"解答方法","guide":"1. アイコンと名前を設定し、順位予想と意気込みを入力します。\n\n2. 問題を読み、紙に解答を書きます。\n\n3. 解答を撮影し、解答欄に添付します。\n\n4. 写真を確認し、次の問題へ進みます。\n\n5. 最後に「解答終了」を押し、内容を確認して提出します。","questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"解答の確認","finishInstructions":"「解答終了」を押して内容を確認し、「提出する」を押しましょう。","finishButton":"解答終了","profileTitle":"アイコンと名前の設定","nameLabel":"名前","namePlaceholder":"名前を入力してください","iconLabel":"アイコン","iconButton":"アイコン画像を選ぶ","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
+  <script type="application/json" id="scene-content">{"labels":{"audience":"Spoon たれ。リスナー","title":"学力テスト","subjects":"算数・数学 ／ 理科 ／ 国語\n英語 ／ 社会 ／ その他","total":"全25問 ／ 100点満点","guideTitle":"解答方法","guide":"1. アイコンと名前を設定し、順位予想と意気込みを入力します。\n\n2. 問題を読み、紙に解答を書きます。\n\n3. 解答を撮影し、解答欄に添付します。\n\n4. 写真を確認し、次の問題へ進みます。\n\n5. 最後に「解答終了」を押し、内容を確認して提出します。","subjectNames":["算数・数学","理科","国語","英語","社会"],"pagesPerSubject":4,"questionLabel":"問題文","placeholder":"ここに問題文を入力してください","materialLabel":"問題の図・資料","materialButton":"＋ 図や資料の画像を追加","answerLabel":"解答写真","answerButton":"＋ 解答写真を添付","photoHint":"紙に書いた解答の写真を選んでください。","finishTitle":"解答の確認","finishInstructions":"「解答終了」を押して内容を確認し、「提出する」を押しましょう。","finishButton":"解答終了","profileTitle":"アイコンと名前の設定","nameLabel":"名前","namePlaceholder":"名前を入力してください","iconLabel":"アイコン","iconButton":"アイコン画像を選ぶ","background":"#E0EDE8FF","ink":"#17453DFF","paper":"#FFFCF5FF","coverText":"#FFFFFFFF","imageWell":"#E0EDE8FF"},"questions":{
   "prompts": [
     "7 ＋ 5 はいくつですか。",
     "16 − 9 はいくつですか。",
@@ -229,7 +216,7 @@
     29
   ]
 }}</script>
-  <script src="book.js?v=answer-16-9"></script>
+  <script src="book.js?v=browser-startup"></script>
 </body>
 </html>
 
