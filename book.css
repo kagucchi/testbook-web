@@ -62,11 +62,11 @@ progress { display: block; width: 100%; margin: 12px 0; accent-color: var(--ink)
 textarea { width: 100%; margin-top: 8px; resize: vertical; min-height: 108px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 16px; line-height: 1.6; color: inherit; }
 .question-input { position: relative; --mascot-size: clamp(62px, 19vw, 84px); }
 #question { padding-inline-end: calc(var(--mascot-size) + 24px); }
-.question-mascot { position: absolute; right: 12px; bottom: 13px; width: var(--mascot-size); height: auto; pointer-events: none; transform-origin: 50% 60%; animation: question-mascot-sway 2s ease-in-out infinite; }
+.question-mascot { position: absolute; right: 12px; bottom: 13px; width: var(--mascot-size); height: auto; pointer-events: none; transform-origin: 50% 60%; animation: question-mascot-sway 3.5s ease-in-out infinite; }
 @keyframes question-mascot-sway {
-  0%, 50%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(10deg); }
-  75% { transform: rotate(-10deg); }
+  0%, 50%, 100% { transform: translateX(0) skewY(0deg); }
+  25% { transform: translateX(2%) skewY(3deg); }
+  75% { transform: translateX(-2%) skewY(-3deg); }
 }
 @media (prefers-reduced-motion: reduce) { .question-mascot { animation: none; } }
 .section-line { margin-top: 18px; }
