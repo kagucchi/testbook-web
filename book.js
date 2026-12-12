@@ -486,6 +486,35 @@ let sending = false;
 let checkingSubmission = false;
 let reportSession = 0;
 
+function newSubmissionId() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
+async function fetchWithTimeout(url, options, milliseconds) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), milliseconds);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readSubmissionStatus(id) {
+  const url = new URL(submissionEndpoint);
+  url.searchParams.set("action", "submission-status");
+  url.searchParams.set("id", id);
+  const response = await fetchWithTimeout(url, { cache: "no-store" }, 8000);
+  if (!response.ok) return null;
+  const state = await response.json();
+  return state.id === id && typeof state.exists === "boolean" ? state : null;
+}
+
 function clearDeletedAttempt(receipt) {
   if (!database) return Promise.resolve(true);
   return new Promise((resolve, reject) => {
@@ -497,7 +526,7 @@ function clearDeletedAttempt(receipt) {
     let nextToken = "";
     current.onsuccess = () => {
       if (current.result?.receipt !== receipt) return;
-      nextToken = crypto.randomUUID();
+      nextToken = newSubmissionId();
       for (const name of stores) transaction.objectStore(name).clear();
       active.put({page: attemptKey, token: nextToken}, attemptKey);
       cleared = true;
@@ -518,13 +547,8 @@ async function checkSubmissionStatus() {
   if (!receipt || checkingSubmission || sending || document.hidden) return;
   checkingSubmission = true;
   try {
-    const url = new URL(submissionEndpoint);
-    url.searchParams.set("action", "submission-status");
-    url.searchParams.set("id", receipt);
-    const response = await fetch(url, {cache: "no-store", signal: AbortSignal.timeout(8000)});
-    if (!response.ok) return;
-    const state = await response.json();
-    if (state.id !== receipt || state.exists !== false || records[submissionKey]?.receipt !== receipt) return;
+    const state = await readSubmissionStatus(receipt);
+    if (state?.exists !== false || records[submissionKey]?.receipt !== receipt) return;
     let cleared;
     try {
       cleared = await clearDeletedAttempt(receipt);
@@ -648,6 +672,7 @@ async function showReport() {
   const receipt = records[submissionKey]?.receipt;
   reportStatus.textContent = receipt ? "提出済みです。受付番号 " + receipt : "";
   submitButton.disabled = Boolean(receipt);
+  if (receipt) void checkSubmissionStatus();
 }
 
 byId("finish-button").addEventListener("click", showReport);
@@ -665,6 +690,36 @@ function attachSubmissionImage(form, field, image) {
   form.set(field, image, field + extension);
 }
 
+const submissionPhotoBudget = 7_000_000;
+
+async function shrinkUpload(blob, limit) {
+  if (blob.size <= limit) return blob;
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    let scale = Math.min(1, 2000 / Math.max(image.naturalWidth, image.naturalHeight));
+    while (true) {
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.imageSmoothingQuality = "high";
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const encoded = await new Promise((resolve, reject) => canvas.toBlob(
+        result => result ? resolve(result) : reject(new Error("Image encoding failed")), "image/jpeg", 0.86));
+      if (encoded.size <= limit) return encoded;
+      if (canvas.width === 1 && canvas.height === 1) throw new Error("Could not fit image for submission");
+      scale *= Math.min(0.85, Math.sqrt(limit / encoded.size));
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function submitReport() {
   if (sending || records[submissionKey]?.receipt) return;
   sending = true;
@@ -672,17 +727,20 @@ async function submitReport() {
   byId("report-back").disabled = true;
   reportStatus.textContent = "提出しています…";
 
+  let id;
+  let requestStarted = false;
   try {
-    const id = records[submissionKey]?.id || crypto.randomUUID();
+    id = records[submissionKey]?.id || newSubmissionId();
     if (!records[submissionKey]?.id) {
       save(submissionKey, { id });
     }
     const profile = records[profileKey] || {};
     const form = new FormData();
+    const photos = [];
     const answers = questions.prompts.map((prompt, index) => {
       const record = records[index] || {};
       const image = record.answer ? "answer-" + (index + 1) : null;
-      if (image) attachSubmissionImage(form, image, record.answer);
+      if (image) photos.push([image, record.answer]);
       return {
         number: index + 1,
         subject: subjects[Math.floor(index / pagesPerSubject)] ?? "その他",
@@ -690,7 +748,7 @@ async function submitReport() {
         image
       };
     });
-    if (profile.icon) attachSubmissionImage(form, "icon", profile.icon);
+    if (profile.icon) photos.push(["icon", profile.icon]);
     form.set("submission", JSON.stringify({
       schemaVersion: 1,
       id,
@@ -701,19 +759,42 @@ async function submitReport() {
       answers
     }));
 
-    const response = await fetch(submissionEndpoint, {
-      method: "POST",
-      body: form,
-      signal: AbortSignal.timeout(90000)
-    });
-    if (!response.ok) throw new Error("Submission HTTP " + response.status);
+    const totalBytes = photos.reduce((size, [, blob]) => size + blob.size, 0);
+    const imageLimit = totalBytes > submissionPhotoBudget
+      ? Math.floor(submissionPhotoBudget / photos.length) : submissionPhotoBudget;
+    if (totalBytes > submissionPhotoBudget) reportStatus.textContent = "解答写真を送信用に調整しています…";
+    for (const [field, blob] of photos) {
+      attachSubmissionImage(form, field, await shrinkUpload(blob, imageLimit));
+    }
+
+    reportStatus.textContent = "提出しています…";
+    requestStarted = true;
+    const response = await fetchWithTimeout(submissionEndpoint, { method: "POST", body: form }, 180000);
+    if (!response.ok) {
+      const detail = await response.json().catch(() => null);
+      throw Object.assign(new Error("Submission HTTP " + response.status), { status: response.status, detail: detail?.error });
+    }
 
     const receipt = await response.json();
     if (receipt.id !== id || !receipt.submittedAt) throw new Error("Invalid submission receipt");
     save(submissionKey, { receipt: receipt.id });
     reportStatus.textContent = "提出しました。受付番号 " + receipt.id;
   } catch (error) {
-    reportStatus.textContent = "提出できませんでした。通信状況を確認し、もう一度「提出する」を押してください。";
+    if (requestStarted && !error.status) {
+      const state = await readSubmissionStatus(id).catch(() => null);
+      if (state?.exists === true) {
+        save(submissionKey, { receipt: id });
+        reportStatus.textContent = "提出しました。受付番号 " + id;
+        return;
+      }
+    }
+    if (error.status === 413 || error.detail === "Submission is missing") {
+      reportStatus.textContent = "サーバーの送信容量の上限に達しました。このページを閉じずに、管理者にご連絡ください。";
+    } else if (error.detail === "Missing or invalid image") {
+      reportStatus.textContent = "サーバーが添付画像をすべて受け取れませんでした。このページを閉じずに、管理者にご連絡ください。";
+    } else {
+      reportStatus.textContent = "提出できませんでした。通信状況を確認し、もう一度「提出する」を押してください。";
+    }
     submitButton.disabled = false;
     console.error(error);
   } finally {
