@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>学力テスト</title>
   <link rel="preload" href="fonts/NotoSansJP.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="book.css?v=question-mascot-pure-rotation">
+  <link rel="stylesheet" href="book.css?v=motivation-done-top">
 </head>
 <body>
   <main class="shell">
@@ -45,7 +45,10 @@
         <label class="heading" for="predicted-rank">自分の順位予想</label>
         <div class="rank-input"><input id="predicted-rank" type="text" inputmode="numeric" placeholder="例：3" maxlength="16" aria-describedby="rank-hint"><span aria-hidden="true">位</span></div>
         <p id="rank-hint" class="hint">1以上の整数を入力してください。</p>
-        <label class="heading prediction-motivation" for="motivation">意気込み</label>
+        <div class="prediction-actions">
+          <label class="heading" for="motivation">意気込み</label>
+          <button id="motivation-done" type="button">入力完了</button>
+        </div>
         <textarea id="motivation" rows="4" maxlength="1000" placeholder="例：最後までがんばります！"></textarea>
       </article>
       <div id="overview" class="overview">
@@ -216,7 +219,7 @@
     29
   ]
 }}</script>
-  <script src="book.js?v=submission-reliability"></script>
+  <script src="book.js?v=motivation-done"></script>
 </body>
 </html>
 

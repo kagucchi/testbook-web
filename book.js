@@ -445,6 +445,11 @@ rankInput.addEventListener("input", () => {
   save(profileKey, { rankDraft: rank });
 });
 motivationInput.addEventListener("input", () => save(profileKey, { motivation: motivationInput.value }));
+byId("motivation-done").addEventListener("click", () => {
+  motivationInput.blur();
+  next.focus({ preventScroll: true });
+  next.scrollIntoView({ block: "nearest" });
+});
 
 function predictedRank(profile) {
   const rank = Number(profile.rankDraft);

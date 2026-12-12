@@ -162,7 +162,7 @@ nav { display: flex; align-items: center; justify-content: space-between; gap: 1
 #profile-preview-name { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-input { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .rank-input input { width: 8rem; max-width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 16px; color: inherit; }
-.prediction-motivation { margin-top: 18px; }
+.prediction-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; }
 #report-prediction p { white-space: pre-wrap; overflow-wrap: anywhere; }
 #profile-name { margin-top: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: inherit; font: inherit; font-size: 16px; }
 #profile .section-line h3 { margin: 0; font-size: 1.05rem; }
