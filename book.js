@@ -17,7 +17,6 @@ for (const [variable, value] of Object.entries({
 })) {
   document.documentElement.style.setProperty(variable, value);
 }
-question.placeholder = labels.placeholder;
 document.title = labels.title;
 for (const root of [document, materialSection]) {
   for (const element of root.querySelectorAll("[data-scene-text]")) {
@@ -187,8 +186,7 @@ function displayImage(type, blob) {
 
 function renderQuestion(prompt) {
   const record = records[activePage] || {};
-  question.value = record.text ?? prompt;
-  resizeQuestion();
+  question.textContent = prompt;
   if (activeFigure) {
     materialTemplate.after(materialSection);
     displayImage("material", record.material);
@@ -261,7 +259,6 @@ function goTo(requestedPage) {
 
   materialSection.toggleAttribute("inert", !isQuestion);
   byId("book").hidden = false;
-  if (isQuestion) resizeQuestion();
   if (previousPage !== page) {
     const panel = byId(isQuestion ? "sheet" : isFinish ? "finish" : page === coverPage ? "cover" : page === guidePage ? "guide" : page === profilePage ? "profile" : "prediction");
     panel.classList.remove("turn-forward", "turn-back");
@@ -458,18 +455,6 @@ function predictedRank(profile) {
   return Number.isSafeInteger(rank) && rank >= 1 ? rank : null;
 }
 
-function resizeQuestion() {
-  if (!question.offsetWidth) return;
-  question.style.height = "";
-  question.style.height = (question.scrollHeight + question.offsetHeight - question.clientHeight) + "px";
-}
-
-window.addEventListener("resize", resizeQuestion);
-document.fonts?.ready.then(resizeQuestion);
-question.addEventListener("input", () => {
-  resizeQuestion();
-  save(activePage, { text: question.value });
-});
 jump.addEventListener("change", () => goTo(Number(jump.value)));
 previous.addEventListener("click", () => goTo(activePage - 1));
 next.addEventListener("click", () => goTo(activePage + 1));
@@ -664,7 +649,7 @@ async function showReport() {
     const entry = document.createElement("article");
     entry.className = "report-item";
     const heading = reportElement("h3", `第${number}問　${subjects[Math.floor(index / pagesPerSubject)] ?? "その他"}（${questions.points[index]}点）`);
-    const prompt = reportElement("p", record.text ?? questions.prompts[index]);
+    const prompt = reportElement("p", questions.prompts[index]);
     prompt.className = "report-prompt";
     entry.append(heading, prompt);
     if (figure) {
@@ -762,7 +747,7 @@ async function submitReport() {
       return {
         number: index + 1,
         subject: subjects[Math.floor(index / pagesPerSubject)] ?? "その他",
-        question: record.text ?? prompt,
+        question: prompt,
         image
       };
     });
